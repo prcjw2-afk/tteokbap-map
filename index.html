@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>이세계 떡밥창고</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#2a2622;--sub:#766e63;--line:#d9d2c4;--hot:#e2553d;--warm:#f0a646;--cool:#8fb7c9;--empty:#ece7dc;--hid:#f4d400;--acc:#2f6b4f;--sea:#1f6fb5;--box:#c69a5d;--boxbg:#f1dfc2;--hit:#fff3a6;--aisle:#d6b98f;--aisleink:#4a3418;--doorbg:#6b4a25;--doorline:#4a3418}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1a17;--card:#27241f;--ink:#efe9dd;--sub:#a79e90;--line:#433e35;--empty:#322e28;--acc:#6fc59a;--sea:#6db4f0;--boxbg:#4a3b25;--hit:#5c5210;--aisle:#6a5335;--aisleink:#f3e3c8;--doorbg:#8a6232;--doorline:#2e2212}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 2px;font-size:18px}
+.meta{font-size:12px;color:var(--sub)}
+#q{width:100%;margin-top:8px;padding:11px 12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
+main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
+#results{margin:8px 0;max-height:30vh;overflow:auto}
+.item{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.item .nm{flex:1;min-width:0}
+.item .nm b{display:block;overflow-wrap:anywhere}
+.item small{color:var(--sub)}
+.loc{flex:none;font-weight:700;background:var(--acc);color:#fff;border-radius:8px;padding:6px 9px;font-size:15px;white-space:nowrap}
+.loc.none{background:var(--sub)}
+.loc.flr{background:var(--box);color:#2a1c08}
+.tag{display:inline-block;font-size:11px;border-radius:5px;padding:0 5px;margin-right:3px;border:1px solid var(--line)}
+.tag.sea{color:var(--sea);border-color:var(--sea)}
+.tag.hid{background:var(--hid);color:#222;border-color:var(--hid)}
+.tag.blk{background:var(--box);color:#2a1c08;border-color:var(--box)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--sub);margin:10px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.toprow{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px;align-items:end;margin:8px 0 0}
+#flip{background:var(--acc);color:#fff;font-weight:700;font-size:13px;padding:8px 6px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.door{text-align:center;font-weight:800;font-size:13px;line-height:1.15;padding:7px 0 5px;background:var(--doorbg);color:#fff;border:3px solid var(--doorline);border-bottom:0;border-radius:16px 16px 0 0}
+.door.bottom{border:3px solid var(--doorline);border-top:0;border-radius:0 0 16px 16px;padding:5px 0 7px}
+.doorrow{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px}
+.sides{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px;text-align:center;font-weight:700;font-size:13px;margin-bottom:0}
+.sides div:nth-child(2){background:var(--aisle);color:var(--aisleink)}
+.sec{font-size:12px;color:var(--sub);margin:4px 0}
+.stairs{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px;margin:-8px 0 0}
+.stairs span{text-align:center;font-size:11px;font-weight:700;color:var(--aisleink);padding:9px 0;background:repeating-linear-gradient(180deg,var(--doorline) 0 2px,var(--aisle) 2px 9px)}
+.stairs em{font-style:normal;background:var(--aisle);padding:0 3px;border-radius:3px}
+.bayrow:has(+ .stairs) .aisle{border-radius:6px 6px 0 0}
+.bayrow{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px;margin-bottom:8px;align-items:stretch}
+.aisle{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;text-align:center;color:var(--aisleink);background:var(--aisle);border-radius:6px;font-size:13px;padding:3px 2px;cursor:pointer;min-width:0}
+.aisle .names{font-size:11px;color:var(--ink);font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+.aisle .cnt{font-size:10px}
+.aisle.dim{opacity:.35}.aisle.hit{background:var(--hit)}
+.aisle.sel{outline:3px solid var(--acc);outline-offset:-3px;animation:pulse 1s 3}
+.aisle.sel .names{font-size:14px;font-weight:800}.aisle.sel .names small{display:block;font-weight:400;font-size:10px;color:var(--sub)}
+.aisle.target{outline:2px dashed var(--acc);outline-offset:-2px}
+.bay{border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.bay h3{margin:0;font-size:12px;padding:2px 6px;background:var(--line)}
+.bay.blocked{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px;text-align:center;padding:8px;background:repeating-linear-gradient(45deg,var(--empty) 0 8px,transparent 8px 16px)}
+.cell{display:flex;gap:5px;align-items:center;min-height:38px;padding:3px 5px;border-top:1px solid var(--line);border-left:6px solid var(--empty);cursor:pointer;font-size:12px}
+.cell.hot{border-left-color:var(--hot)}.cell.warm{border-left-color:var(--warm)}.cell.cool{border-left-color:var(--cool)}
+.cell.hid{background:repeating-linear-gradient(135deg,rgba(244,212,0,.28) 0 6px,transparent 6px 12px)}
+.cell.floor{background:var(--boxbg);border-left-color:var(--box);border-top:2px solid var(--box);font-weight:700}
+.cell .t{flex:none;color:var(--sub);width:22px}
+.cell .names{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cell .cnt{flex:none;color:var(--sub);font-size:11px;font-weight:400}
+.cell.dim{opacity:.25}
+.cell.hit{background:var(--hit)}
+.cell.hit .names{display:block;font-weight:700;font-size:13px}
+.cell.sel{outline:3px solid var(--acc);outline-offset:-3px;animation:pulse 1s 3}
+.cell.sel .names{display:block;font-weight:800;font-size:17px;line-height:1.3}
+.cell.sel .names small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
+.cell.target{outline:2px dashed var(--acc);outline-offset:-2px}
+@keyframes pulse{50%{background:rgba(47,107,79,.35)}}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--acc);max-height:40vh;overflow:auto;padding:10px 12px;display:none}
+#sheet h2{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+button{font:inherit;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:8px;padding:5px 10px;cursor:pointer}
+#moveBar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--acc);color:#fff;padding:12px;display:none;justify-content:space-between;align-items:center;gap:8px}
+#moveBar button{border-color:#fff;color:#fff}
+#gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+.gbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+.gbox h2{margin:0}
+.gbox input{padding:12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
+#gateMsg{color:var(--hot);font-size:13px;min-height:18px}
+#gateGo{background:var(--acc);color:#fff;font-weight:700;padding:12px}
+#busy{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.35);color:#fff;font-weight:700;display:none;align-items:center;justify-content:center}
+#reload{font-size:12px;padding:3px 8px;margin-left:6px}
+.note{font-size:12px;color:var(--sub);border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>이세계 떡밥창고 <small style="font-size:12px;color:var(--sub)"></small><button id="reload" style="display:none">새로고침</button></h1>
+  <div class="meta" id="meta"></div>
+  <input id="q" type="search" placeholder="떡밥 이름·매입처·SPEC 검색 (예: 토코, 글루텐, 139302)" autocomplete="off">
+</header>
+<main>
+  <div id="results"></div>
+  <div class="legend">
+    <span><i style="background:var(--hot)"></i>잘 나감(출고 100↑)</span>
+    <span><i style="background:var(--warm)"></i>보통(30~99)</span>
+    <span><i style="background:var(--cool)"></i>드묾(30 미만)</span>
+    <span><i style="background:var(--hid)"></i>빗금=앞 박스에 가려지는 칸</span>
+    <span><i style="background:var(--box)"></i>앞 바닥 박스 적재(박스째 매장으로)</span>
+  </div>
+  <div class="toprow"><button id="flip">전환 : 입구위치</button><div id="doorTop"></div><div></div></div>
+  <div id="map"></div>
+  <div class="sec" style="margin-top:14px"><b>창고에 없음(작은 제품은 매장에 전량 · 재고 3개 이하는 매장 진열 가정)</b> <span id="storeCnt"></span></div>
+  <div id="storeList"></div>
+  <div class="note" id="note">
+    <b>시제품 안내</b><br>
+    · 배치는 <b>추천안</b>이며 현재 실제 위치가 아닙니다.<br>
+    · 위치 이동은 <b>이 기기에만</b> 저장됩니다(정식판은 구글 시트에 저장되어 전 직원 공유).<br>
+    · 층은 맨 아래가 1층, 맨 위가 4층입니다(상태 엑셀 1행=맨 위로 가정). 가운데 옅은 갈색은 통로이며, 정리 중 구획마다 3개까지 임시로 내려둘 수 있습니다. 좌·우는 입구에서 들어가며 본 방향입니다.<br>
+    <button id="reset" style="margin-top:6px">추천 배치로 되돌리기</button>
+  </div>
+</main>
+<div id="gate"><div class="gbox">
+  <h2>이세계 떡밥창고</h2>
+  <div class="meta">직원 전용입니다. 비밀번호와 이름을 적어 주세요(이 기기에 기억됩니다).</div>
+  <input id="gatePin" type="password" inputmode="numeric" placeholder="비밀번호" autocomplete="off">
+  <input id="gateName" type="text" placeholder="이름 (위치 변경 기록용)" autocomplete="off">
+  <div id="gateMsg"></div>
+  <button id="gateGo">들어가기</button>
+</div></div>
+<div id="busy">잠시만요…</div>
+<div id="sheet"></div>
+<div id="moveBar"><span id="moveMsg"></span><button id="moveCancel">취소</button></div>
+<script>
+let D = null;
+const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
+const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
+function call(fn, args) {   // 구글 안에서 열리면 google.script.run, 밖(일반 웹 주소·파일)에서는 API 주소로 요청
+  return new Promise((ok, fail) => {
+    if (window.google && google.script && google.script.run) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args); return; }
+    fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args})})
+      .then(r => { if (!r.ok) throw new Error('서버 응답 ' + r.status); return r.json(); }).then(ok, fail);
+  });
+}
+const KEY = 'ddeokbap-loc-v1', VKEY = 'ddeokbap-view', PKEY = 'ddeokbap-pin', NKEY = 'ddeokbap-name';
+const SIDE = {L:'좌', R:'우'};
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let moved = {}, doorTop = true;
+try { moved = JSON.parse(localStorage.getItem(KEY) || '{}'); doorTop = localStorage.getItem(VKEY) !== 'bottom'; } catch (e) { moved = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(moved)); localStorage.setItem(VKEY, doorTop ? 'top' : 'bottom'); } catch (e) {} };
+let cellById = {}, blocked = new Set(), pin = '', who = '';
+const AISLE_CAP = 3;
+function boot() {
+  cellById = Object.fromEntries(D.C.map(c => [c.id, c]));
+  blocked = new Set(D.B.map(b => b[0] + '-' + b[1]));
+  D.L.forEach((bays, si) => bays.forEach(bay => {
+    ['L', 'R'].forEach(side => { if (!blocked.has(side + '-' + bay)) { const id = side + '-' + bay + '-F'; cellById[id] = {id, side, bay, sec: si + 1, tier: 'F', floor: true}; } });
+    const id = 'A-' + bay + '-T'; cellById[id] = {id, bay, sec: si + 1, aisle: true};
+  }));
+  $('meta').textContent = '품목 ' + D.P.length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
+  if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
+  search();
+}
+const locOf = p => SERVER ? p.loc : ((p.s in moved) ? moved[p.s] : p.loc);
+const isMoved = p => !SERVER && (p.s in moved);
+const locName = id => { if (!id) return '창고 없음'; const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 앞 박스' : '-' + (5 - t) + '층'); };
+const norm = s => s.toLowerCase().replace(/\s+/g, '');
+let selCell = null, selProd = null, moving = null, hits = null;
+
+
+function itemsIn(id) { return D.P.filter(p => locOf(p) === id).sort((a, b) => b.o - a.o); }
+
+function tags(p, parent) {
+  if (p.blk) parent.appendChild(el('span', 'tag blk', '박스째'));
+  if (p.so) parent.appendChild(el('span', 'tag', '작은 제품·매장에 전량'));
+  if (p.pin && !isMoved(p) && p.loc === p.base) parent.appendChild(el('span', 'tag', '지정 자리'));
+  if (p.sea) parent.appendChild(el('span', 'tag sea', '바다·무거움'));
+  const c = cellById[locOf(p)];
+  if (c && c.hid) parent.appendChild(el('span', 'tag hid', '가려진 칸'));
+  if (isMoved(p)) parent.appendChild(el('span', 'tag', '위치 변경됨'));
+}
+
+function itemRow(p, withMove) {
+  const row = el('div', 'item');
+  const nm = el('div', 'nm');
+  nm.appendChild(el('b', null, p.n));
+  const sm = el('small');
+  tags(p, sm);
+  sm.appendChild(document.createTextNode('SPEC ' + p.s + ' · 재고 ' + (p.qu ? '미확인' : p.q) + (p.blk && p.box ? '(약 ' + (p.q / p.box).toFixed(1) + '박스)' : '') + ' · 출고 ' + p.o + ' (최근 3개월 ' + (p.m ? p.m.join('/') : '미확인') + ')' + (p.v ? ' · ' + p.v : '')));
+  nm.appendChild(sm);
+  row.appendChild(nm);
+  const loc = locOf(p);
+  if (withMove) {
+    const b = el('button', null, '위치 이동');
+    b.onclick = ev => { ev.stopPropagation(); startMove(p); };
+    row.appendChild(b);
+  } else {
+    row.appendChild(el('span', 'loc' + (!loc ? ' none' : (loc.endsWith('-F') || loc.startsWith('A-')) ? ' flr' : ''), locName(loc)));
+    row.onclick = () => { if (loc) focusCell(loc, false, p); else openStore(p); };
+  }
+  return row;
+}
+
+function renderMap() {
+  const map = $('map'); map.textContent = '';
+  const order = doorTop ? ['R', 'L'] : ['L', 'R'];   // 화면 왼쪽, 오른쪽
+  const door = el('div', 'door' + (doorTop ? '' : ' bottom'), doorTop ? '입구\n▼' : '▲\n입구');
+  door.style.whiteSpace = 'pre-line';
+  $('doorTop').textContent = '';
+  const head = el('div', 'sides');
+  head.appendChild(el('div', null, SIDE[order[0]] + '측 벽')); head.appendChild(el('div', null, '통로')); head.appendChild(el('div', null, SIDE[order[1]] + '측 벽'));
+  const blocks = [];
+  D.L.forEach((bays, si) => {
+    const blk = [];
+    blk.push(el('div', 'sec', '구간 ' + (si + 1)));
+    (doorTop ? bays : bays.slice().reverse()).forEach(bay => {
+      const row = el('div', 'bayrow');
+      row.appendChild(bayCard(order[0], bay));
+      row.appendChild(aisleEl(bay));
+      row.appendChild(bayCard(order[1], bay));
+      blk.push(row);
+    });
+    blocks.push(blk);
+  });
+  if (!doorTop) blocks.reverse();
+  if (doorTop) $('doorTop').appendChild(door);
+  map.appendChild(head);
+  blocks.forEach((blk, i) => {
+    if (i > 0) {
+      const st = el('div', 'stairs'); st.appendChild(el('div'));
+      const mid = el('span'); mid.appendChild(el('em', null, '계단')); st.appendChild(mid);
+      st.appendChild(el('div')); map.appendChild(st);
+    }
+    blk.forEach(e => map.appendChild(e));
+  });
+  if (!doorTop) { const dr = el('div', 'doorrow'); dr.appendChild(el('div')); dr.appendChild(door); map.appendChild(dr); }
+  const store = D.P.filter(p => !locOf(p));
+  $('storeCnt').textContent = store.length + '개';
+  const sl = $('storeList'); sl.textContent = '';
+  store.forEach(p => sl.appendChild(itemRow(p, true)));
+}
+
+function fillNames(span, id, items) {
+  if (id === selCell) {
+    if (selProd && items.includes(selProd)) {
+      span.textContent = selProd.n;
+      if (items.length > 1) span.appendChild(el('small', null, '외 ' + (items.length - 1) + '종: ' + items.filter(p => p !== selProd).map(p => p.n).join(' · ')));
+    } else span.textContent = items.map(p => p.n).join(' · ') || '(빈 칸)';
+  } else if (hits) {
+    span.textContent = items.filter(p => hits.has(p)).map(p => p.n).join(' · ') || items.map(p => p.n).join(' · ') || '(빈 칸)';
+  } else span.textContent = items.map(p => p.n).join(' · ') || '(빈 칸)';
+}
+
+function cellEl(id, label, cls, items, cntText) {
+  const cell = el('div', 'cell ' + cls);
+  cell.id = 'c-' + id;
+  cell.appendChild(el('span', 't', label));
+  const names = el('span', 'names'); fillNames(names, id, items); cell.appendChild(names);
+  cell.appendChild(el('span', 'cnt', cntText));
+  cell.onclick = () => moving ? finishMove(id) : focusCell(id, true);
+  if (hits && id !== selCell) cell.classList.add(items.some(p => hits.has(p)) ? 'hit' : 'dim');
+  if (id === selCell) cell.classList.add('sel');
+  if (moving) cell.classList.add('target');
+  return cell;
+}
+
+function aisleEl(bay) {
+  const id = 'A-' + bay + '-T', items = itemsIn(id);
+  const a = el('div', 'aisle'); a.id = 'c-' + id;
+  a.appendChild(el('b', null, bay));
+  if (items.length || moving) {
+    const names = el('span', 'names'); fillNames(names, id, items);
+    if (!items.length) names.textContent = '임시로 내려두기';
+    a.appendChild(names);
+    a.appendChild(el('span', 'cnt', items.length + '/' + AISLE_CAP));
+  }
+  a.onclick = () => moving ? finishMove(id) : focusCell(id, true);
+  if (hits && id !== selCell) a.classList.add(items.some(p => hits.has(p)) ? 'hit' : 'dim');
+  if (id === selCell) a.classList.add('sel');
+  if (moving) a.classList.add('target');
+  return a;
+}
+
+function bayCard(side, bay) {
+  if (blocked.has(side + '-' + bay)) return el('div', 'bay blocked', SIDE[side] + bay + ' · 다른 짐(적재 불가)');
+  const card = el('div', 'bay');
+  card.appendChild(el('h3', null, SIDE[side] + bay));
+  for (let t = 1; t <= 4; t++) {
+    const id = side + '-' + bay + '-' + t, c = cellById[id];
+    if (!c) continue;
+    const items = itemsIn(id);
+    const top = items.length ? items[0].o : -1;
+    card.appendChild(cellEl(id, (5 - t) + '층',(top >= 100 ? 'hot' : top >= 30 ? 'warm' : top >= 0 ? 'cool' : '') + (c.hid ? ' hid' : ''), items, items.length + '종/' + c.cap + '박스'));
+  }
+  const fid = side + '-' + bay + '-F', fitems = itemsIn(fid);
+  if (fitems.length || moving) card.appendChild(cellEl(fid, '📦', 'floor', fitems, '앞 바닥'));
+  return card;
+}
+
+function focusCell(id, noScroll, prod) {
+  selCell = id; selProd = prod || null; renderMap();
+  const c = cellById[id], sh = $('sheet');
+  sh.textContent = '';
+  const h = el('h2');
+  h.appendChild(el('span', null, locName(id) + ' · 구간 ' + c.sec + (c.hid ? ' · 앞 박스에 가려지는 칸' : '') + (c.floor ? ' · 진열대 앞 바닥에 박스째' : '') + (c.aisle ? ' · 정리 중 잠깐 내려두는 자리(' + AISLE_CAP + '개까지)' : '')));
+  const x = el('button', null, '닫기'); x.onclick = closeSheet; h.appendChild(x);
+  sh.appendChild(h);
+  const items = itemsIn(id);
+  if (!items.length) sh.appendChild(el('div', 'meta', '빈 칸입니다.'));
+  items.forEach(p => sh.appendChild(itemRow(p, true)));
+  sh.style.display = 'block';
+  if (!noScroll) $('c-' + id).scrollIntoView({block: 'center', behavior: 'smooth'});
+}
+function openStore(p) {
+  const sh = $('sheet'); sh.textContent = '';
+  const h = el('h2'); h.appendChild(el('span', null, '창고 자리 없음 · 매장 진열 확인'));
+  const x = el('button', null, '닫기'); x.onclick = closeSheet; h.appendChild(x);
+  sh.appendChild(h); sh.appendChild(itemRow(p, true)); sh.style.display = 'block';
+}
+function closeSheet() { $('sheet').style.display = 'none'; selCell = null; selProd = null; renderMap(); }
+
+function startMove(p) {
+  moving = p; $('sheet').style.display = 'none';
+  $('moveMsg').textContent = '「' + p.n + '」 옮길 칸을 누르세요';
+  $('moveBar').style.display = 'flex'; renderMap();
+}
+function finishMove(id) {
+  if (cellById[id].aisle && locOf(moving) !== id && itemsIn(id).length >= AISLE_CAP) { alert('통로 임시 자리는 구획마다 ' + AISLE_CAP + '개까지입니다.'); return; }
+  const p = moving; moving = null; $('moveBar').style.display = 'none';
+  if (SERVER) {
+    if (id === p.loc) { renderMap(); return; }
+    $('busy').style.display = 'flex';
+    call('movePos', [pin, p.s, id, who]).then(r => {
+      $('busy').style.display = 'none';
+      if (r && r.err) { alert(r.err); renderMap(); return; }
+      p.loc = id; search(); focusCell(id, true, p);
+    }, e => { $('busy').style.display = 'none'; alert('저장하지 못했습니다. 다시 시도해 주세요.\n' + e.message); renderMap(); });
+    return;
+  }
+  if (id === p.loc) delete moved[p.s]; else moved[p.s] = id;
+  save(); search(); focusCell(id, true, p);
+}
+function showGate(msg) {
+  $('gateMsg').textContent = msg || ''; $('gate').style.display = 'flex'; $('busy').style.display = 'none';
+  $('gateName').value = who;
+}
+function loadServer() {
+  $('gate').style.display = 'none'; $('busy').style.display = 'flex';
+  call('getData', [pin]).then(r => {
+    $('busy').style.display = 'none';
+    if (!r || r.err) { showGate(r ? r.err : '불러오지 못했습니다.'); return; }
+    try { localStorage.setItem(PKEY, pin); localStorage.setItem(NKEY, who); } catch (e) {}
+    D = r; selCell = null; selProd = null; moving = null; boot();
+  }, e => showGate('불러오지 못했습니다: ' + e.message));
+}
+$('gateGo').onclick = () => {
+  pin = $('gatePin').value.trim(); who = $('gateName').value.trim();
+  if (!pin || !who) { $('gateMsg').textContent = '비밀번호와 이름을 모두 적어 주세요.'; return; }
+  loadServer();
+};
+$('reload').onclick = () => loadServer();
+$('moveCancel').onclick = () => { moving = null; $('moveBar').style.display = 'none'; renderMap(); };
+$('reset').onclick = () => { if (confirm('이 기기에서 바꾼 위치를 모두 지우고 추천 배치로 되돌릴까요?')) { moved = {}; save(); selCell = null; selProd = null; search(); } };
+$('flip').onclick = () => { doorTop = !doorTop; save(); renderMap(); };
+
+function search() {
+  const q = norm($('q').value), box = $('results'); box.textContent = '';
+  if (!q) { hits = null; renderMap(); return; }
+  const hit = D.P.filter(p => norm(p.n).includes(q) || p.s.includes(q) || norm(p.v).includes(q));
+  hits = new Set(hit);
+  box.appendChild(el('div', 'meta', '검색 결과 ' + hit.length + '건 · 아래 약도에 해당 칸만 밝게 표시됩니다'));
+  hit.forEach(p => box.appendChild(itemRow(p, false)));
+  renderMap();
+}
+$('q').addEventListener('input', () => { selCell = null; selProd = null; $('sheet').style.display = 'none'; search(); });
+if (SERVER) {
+  try { pin = localStorage.getItem(PKEY) || ''; who = localStorage.getItem(NKEY) || ''; } catch (e) {}
+  if (pin && who) loadServer(); else showGate('');
+} else boot();
+</script>
+</body>
+</html>

@@ -101,6 +101,8 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 .qbox{background:var(--card);border-radius:14px;padding:16px;font-size:16px}
 .qrow{display:flex;gap:8px;align-items:center}
 .qrow button{flex:1;padding:12px;font-size:18px}
+#qQuick{gap:6px}
+#qQuick button{padding:12px 0;font-weight:800;min-width:0}
 .qrow input{flex:1.2;min-width:0;text-align:center;font-size:24px;font-weight:800;padding:8px}
 #pickBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--doorbg);color:#fff;padding:10px 12px;display:none;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
 #pickBar button{border-color:#fff;color:#fff}
@@ -172,6 +174,8 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   <div id="qInfo" class="meta"></div>
   <div class="qrow"><button id="qMinus">−</button><input id="qNum" type="number" inputmode="numeric" min="1"><button id="qPlus">＋</button></div>
   <div class="qrow"><button id="qCancel">취소</button><button id="qOk">리스트에 담기</button></div>
+  <div class="meta">아래 숫자를 누르면 그 수량으로 바로 담깁니다.</div>
+  <div class="qrow" id="qQuick"></div>
 </div></div>
 <div id="pickBar"><span id="pickBarMsg"></span><span><button id="pickBarList">리스트</button> <button id="pickBarEnd">끝내기</button></span></div>
 <div id="busy">잠시만요…</div>
@@ -181,7 +185,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261202161454';
+const BUILD = '261202163310';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -297,6 +301,11 @@ $('qOk').onclick = () => {
   const again = qFromScan; closeQty(again);
   if (pickMode) renderMap();
 };
+[2, 3, 4, 5, 6, 10].forEach(n => {
+  const b = el('button', null, n);
+  b.onclick = () => { $('qNum').value = n; $('qOk').click(); };
+  $('qQuick').appendChild(b);
+});
 $('qNum').addEventListener('keydown', e => { if (e.key === 'Enter') $('qOk').click(); });
 function openPick() { $('pick').style.display = 'block'; $('sheet').style.display = 'none'; renderPick(); }
 $('pickBtn').onclick = openPick;

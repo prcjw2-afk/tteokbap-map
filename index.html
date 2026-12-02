@@ -177,6 +177,14 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
+const BUILD = '261202153423';
+// 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
+if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
+  fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
+    v = v.trim();
+    if (/^\d{6,}$/.test(v) && v !== BUILD && location.search.indexOf('v=' + v) < 0) location.replace(location.pathname + '?v=' + v);
+  }).catch(() => {});
+}
 function call(fn, args) {   // 구글 안에서 열리면 google.script.run, 밖(일반 웹 주소·파일)에서는 API 주소로 요청
   return new Promise((ok, fail) => {
     if (window.google && google.script && google.script.run) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args); return; }

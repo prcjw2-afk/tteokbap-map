@@ -77,6 +77,32 @@ main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
 button{font:inherit;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:8px;padding:5px 10px;cursor:pointer}
 #moveBar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--acc);color:#fff;padding:12px;display:none;justify-content:space-between;align-items:center;gap:8px}
 #moveBar button{border-color:#fff;color:#fff}
+#pickBtn{background:var(--box);border-color:var(--doorline);color:#2a1c08;font-weight:700;font-size:13px;padding:8px 6px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#pick,#scan{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;overflow:auto;padding:12px 12px 90px}
+#scan{z-index:16}
+.phead{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:10px}
+.prow{display:flex;gap:8px}
+.prow input{flex:1;min-width:0;padding:11px 12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
+#scanBtn{flex:none;font-weight:700}
+#pres{margin-top:8px}
+.pfoot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
+.pfoot button{flex:1;padding:12px}
+#pickGo,#qOk{background:var(--acc);color:#fff;font-weight:700}
+.warn{color:var(--hot);font-weight:700}
+.item .btns{display:flex;flex-direction:column;gap:4px;flex:none}
+.qn{flex:none;font-weight:800;font-size:18px;min-width:44px;text-align:center}
+#reader{width:100%;max-width:480px;margin:0 auto;background:#000;min-height:200px;border-radius:10px;overflow:hidden}
+#scanMsg{margin:10px 0;font-size:14px}
+#qty{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px}
+.qbox{background:var(--card);border-radius:14px;padding:16px;font-size:16px}
+.qrow{display:flex;gap:8px;align-items:center}
+.qrow button{flex:1;padding:12px;font-size:18px}
+.qrow input{flex:1.2;min-width:0;text-align:center;font-size:24px;font-weight:800;padding:8px}
+#pickBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--doorbg);color:#fff;padding:10px 12px;display:none;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+#pickBar button{border-color:#fff;color:#fff}
+.cell.picked,.aisle.picked{background:rgba(47,107,79,.25)}
+.pdone{text-decoration:line-through;opacity:.6}
+.cell.hit .names div,.cell.picked .names div{margin:1px 0}
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
 .gbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
 .gbox h2{margin:0}
@@ -103,7 +129,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
     <span><i style="background:var(--hid)"></i>빗금=앞 박스에 가려지는 칸</span>
     <span><i style="background:var(--box)"></i>앞 바닥 박스 적재(박스째 매장으로)</span>
   </div>
-  <div class="toprow"><button id="flip">전환 : 입구위치</button><div id="doorTop"></div><div></div></div>
+  <div class="toprow"><button id="flip">전환 : 입구위치</button><div id="doorTop"></div><button id="pickBtn">떡밥 챙기기</button></div>
   <div id="map"></div>
   <div class="sec" style="margin-top:14px"><b>창고에 없음(작은 제품은 매장에 전량 · 재고 3개 이하는 매장 진열 가정)</b> <span id="storeCnt"></span></div>
   <div id="storeList"></div>
@@ -123,6 +149,27 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   <div id="gateMsg"></div>
   <button id="gateGo">들어가기</button>
 </div></div>
+<div id="pick">
+  <div class="phead"><b>떡밥 챙기기</b><button id="pickClose">닫기</button></div>
+  <div class="prow"><input id="pq" type="search" placeholder="이름·SPEC·바코드 숫자로 찾기" autocomplete="off"><button id="scanBtn">📷 바코드</button></div>
+  <div id="pres"></div>
+  <div class="sec" style="margin-top:12px"><b>챙길 리스트</b> <span id="pcount"></span></div>
+  <div id="plist"></div>
+  <div class="pfoot"><button id="pickClear">리스트 비우기</button><button id="pickGo">창고로 이동</button></div>
+</div>
+<div id="scan">
+  <div class="phead"><b>바코드 스캔</b><button id="scanClose">닫기</button></div>
+  <div id="reader"></div>
+  <div id="scanMsg" class="meta"></div>
+  <div id="scanPick"></div>
+</div>
+<div id="qty"><div class="gbox qbox">
+  <b id="qName"></b>
+  <div id="qInfo" class="meta"></div>
+  <div class="qrow"><button id="qMinus">−</button><input id="qNum" type="number" inputmode="numeric" min="1"><button id="qPlus">＋</button></div>
+  <div class="qrow"><button id="qCancel">취소</button><button id="qOk">리스트에 담기</button></div>
+</div></div>
+<div id="pickBar"><span id="pickBarMsg"></span><span><button id="pickBarList">리스트</button> <button id="pickBarEnd">끝내기</button></span></div>
 <div id="busy">잠시만요…</div>
 <div id="sheet"></div>
 <div id="moveBar"><span id="moveMsg"></span><button id="moveCancel">취소</button></div>
@@ -155,13 +202,147 @@ function boot() {
   }));
   $('meta').textContent = '품목 ' + D.P.length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
   if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
+  pick = pick.filter(x => prodOf(x));
+  savePick();
   search();
 }
 const locOf = p => SERVER ? p.loc : ((p.s in moved) ? moved[p.s] : p.loc);
 const isMoved = p => !SERVER && (p.s in moved);
 const locName = id => { if (!id) return '창고 없음'; const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 앞 박스' : '-' + (5 - t) + '층'); };
 const norm = s => s.toLowerCase().replace(/\s+/g, '');
+const matchQ = (p, q) => norm(p.n).includes(q) || p.s.includes(q) || norm(p.v).includes(q) || (q.length >= 4 && (p.bc || []).some(b => b.includes(q)));
 let selCell = null, selProd = null, moving = null, hits = null;
+
+// ── 떡밥 챙기기: 챙길 품목·수량 리스트(이 기기에 저장) ──
+const CKEY = 'ddeokbap-pick';
+let pick = [], pickMode = false, qProd = null, qFromScan = false, scanner = null, lastScan = '', lastScanAt = 0;
+try { pick = JSON.parse(localStorage.getItem(CKEY) || '[]'); } catch (e) { pick = []; }
+const pickOf = p => pick.find(x => x.s === p.s);
+const prodOf = x => D.P.find(p => p.s === x.s);
+function savePick() {
+  try { localStorage.setItem(CKEY, JSON.stringify(pick)); } catch (e) {}
+  $('pickBtn').textContent = '떡밥 챙기기' + (pick.length ? ' (' + pick.length + ')' : '');
+  if (pickMode) {
+    const done = pick.filter(x => x.done).length, none = pick.filter(x => { const p = prodOf(x); return p && !locOf(p); }).length;
+    $('pickBarMsg').textContent = '챙기는 중 ' + done + '/' + pick.length + (none ? ' · 창고에 없음 ' + none : '');
+  }
+}
+function stockText(p) { return p.qu ? '미확인' : p.q + '개'; }
+function renderPick() {
+  const q = norm($('pq').value), res = $('pres'); res.textContent = '';
+  if (q) {
+    const hit = D.P.filter(p => matchQ(p, q));
+    res.appendChild(el('div', 'meta', '찾은 품목 ' + hit.length + '건' + (hit.length > 8 ? ' (위 8건, 누르면 수량 입력)' : ' (누르면 수량 입력)')));
+    hit.slice(0, 8).forEach(p => {
+      const row = el('div', 'item'), nm = el('div', 'nm');
+      nm.appendChild(el('b', null, p.n));
+      nm.appendChild(el('small', null, '현재고 ' + stockText(p) + ' · ' + locName(locOf(p))));
+      row.appendChild(nm);
+      if (pickOf(p)) row.appendChild(el('span', 'tag', '담김 ×' + pickOf(p).qty));
+      row.onclick = () => askQty(p, false);
+      res.appendChild(row);
+    });
+  }
+  const list = $('plist'); list.textContent = '';
+  $('pcount').textContent = pick.length + '종';
+  if (!pick.length) list.appendChild(el('div', 'meta', '아직 담은 품목이 없습니다. 위에서 찾거나 바코드를 찍어 주세요.'));
+  pick.forEach(x => {
+    const p = prodOf(x); if (!p) return;
+    const loc = locOf(p), row = el('div', 'item');
+    row.appendChild(el('span', 'qn', '×' + x.qty));
+    const nm = el('div', 'nm');
+    nm.appendChild(el('b', null, (x.done ? '✔ ' : '') + p.n));
+    const sm = el('small');
+    sm.appendChild(document.createTextNode('현재고 ' + stockText(p) + ' · ' + locName(loc)));
+    if (!loc) sm.appendChild(el('div', 'warn', '창고에 자리 없음 → 매장에서 확인'));
+    else if (!p.qu && p.q <= x.qty) sm.appendChild(el('div', 'warn', '전체 재고가 ' + p.q + '개뿐 → 매장 진열분부터 확인'));
+    nm.appendChild(sm); row.appendChild(nm);
+    const bs = el('div', 'btns');
+    const b1 = el('button', null, '수량'); b1.onclick = () => askQty(p, false);
+    const b2 = el('button', null, '빼기'); b2.onclick = () => { pick = pick.filter(y => y !== x); savePick(); renderPick(); };
+    bs.appendChild(b1); bs.appendChild(b2); row.appendChild(bs);
+    list.appendChild(row);
+  });
+}
+function askQty(p, fromScan) {
+  qProd = p; qFromScan = fromScan;
+  $('qName').textContent = p.n;
+  $('qInfo').textContent = '현재고(매장+창고) ' + stockText(p) + ' · ' + locName(locOf(p));
+  $('qNum').value = pickOf(p) ? pickOf(p).qty : 1;
+  $('qty').style.display = 'flex';
+  $('qNum').focus(); $('qNum').select();
+}
+function closeQty(reopenScan) { $('qty').style.display = 'none'; qProd = null; if (reopenScan) openScan(); }
+$('qMinus').onclick = () => { $('qNum').value = Math.max(1, (parseInt($('qNum').value, 10) || 1) - 1); };
+$('qPlus').onclick = () => { $('qNum').value = (parseInt($('qNum').value, 10) || 0) + 1; };
+$('qCancel').onclick = () => closeQty(false);
+$('qOk').onclick = () => {
+  const n = parseInt($('qNum').value, 10);
+  if (!(n >= 1)) { $('qNum').focus(); return; }
+  const x = pickOf(qProd);
+  if (x) { x.qty = n; x.done = false; } else pick.push({s: qProd.s, qty: n, done: false});
+  savePick(); $('pq').value = ''; renderPick();
+  const again = qFromScan; closeQty(again);
+  if (pickMode) renderMap();
+};
+$('qNum').addEventListener('keydown', e => { if (e.key === 'Enter') $('qOk').click(); });
+function openPick() { $('pick').style.display = 'block'; $('sheet').style.display = 'none'; renderPick(); }
+$('pickBtn').onclick = openPick;
+$('pickClose').onclick = () => { $('pick').style.display = 'none'; };
+$('pq').addEventListener('input', renderPick);
+$('pickClear').onclick = () => { if (!pick.length || confirm('챙길 리스트를 모두 비울까요?')) { pick = []; savePick(); renderPick(); if (pickMode) endPick(true); } };
+$('pickGo').onclick = () => {
+  if (!pick.length) { alert('먼저 챙길 품목을 담아 주세요.'); return; }
+  pickMode = true; hits = null; selCell = null; selProd = null; $('q').value = ''; $('results').textContent = '';
+  $('pick').style.display = 'none'; $('pickBar').style.display = 'flex';
+  savePick(); renderMap();
+  const first = document.querySelector('#map .hit'); if (first) first.scrollIntoView({block: 'center', behavior: 'smooth'});
+};
+function endPick(rerender) { pickMode = false; $('pickBar').style.display = 'none'; if (rerender) { selCell = null; $('sheet').style.display = 'none'; renderMap(); } }
+$('pickBarList').onclick = openPick;
+$('pickBarEnd').onclick = () => {
+  const allDone = pick.length && pick.every(x => x.done);
+  if (confirm(allDone ? '다 챙겼습니다. 리스트를 비우고 끝낼까요?' : '챙기기를 끝낼까요? (취소를 누르면 계속합니다)')) { if (allDone) { pick = []; } endPick(true); savePick(); }
+};
+
+// ── 바코드 스캔(폰 카메라) ──
+function loadScanLib() {
+  return new Promise((ok, fail) => {
+    if (window.Html5Qrcode) { ok(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = () => ok(); s.onerror = () => fail(new Error('스캔 도구를 불러오지 못했습니다(인터넷 확인)'));
+    document.head.appendChild(s);
+  });
+}
+function openScan() {
+  $('scan').style.display = 'block'; $('scanPick').textContent = ''; $('scanMsg').textContent = '카메라 준비 중…'; lastScan = '';
+  loadScanLib().then(() => {
+    const F = Html5QrcodeSupportedFormats;
+    scanner = new Html5Qrcode('reader', {formatsToSupport: [F.EAN_13, F.EAN_8, F.CODE_128, F.CODE_39, F.UPC_A, F.UPC_E, F.ITF], verbose: false});
+    return scanner.start({facingMode: 'environment'}, {fps: 10, qrbox: (w, h) => ({width: Math.floor(w * 0.85), height: Math.floor(Math.min(w, h) * 0.45)})}, onBarcode, () => {});
+  }).then(() => { $('scanMsg').textContent = '바코드를 네모 안에 비춰 주세요.'; })
+    .catch(e => { $('scanMsg').textContent = '카메라를 열지 못했습니다: ' + (e && e.message ? e.message : e) + ' — 닫고 이름 검색으로 담아 주세요.'; });
+}
+function closeScan(then) {
+  const s = scanner; scanner = null;
+  const hide = () => { $('scan').style.display = 'none'; $('reader').textContent = ''; if (then) then(); };
+  if (s) { try { s.stop().then(() => { try { s.clear(); } catch (e) {} hide(); }, hide); } catch (e) { hide(); } } else hide();
+}
+function onBarcode(text) {
+  text = String(text).trim();
+  const now = Date.now();
+  if (text === lastScan && now - lastScanAt < 2500) return;
+  lastScan = text; lastScanAt = now;
+  const found = D.P.filter(p => (p.bc || []).includes(text));
+  if (found.length === 1) { closeScan(() => askQty(found[0], true)); return; }
+  const box = $('scanPick'); box.textContent = '';
+  if (!found.length) { $('scanMsg').textContent = '떡밥 리스트에 없는 바코드입니다: ' + text; return; }
+  $('scanMsg').textContent = '같은 바코드 품목이 ' + found.length + '개입니다. 골라 주세요.';
+  found.forEach(p => { const b = el('button', null, p.n); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => closeScan(() => askQty(p, true)); box.appendChild(b); });
+}
+$('scanBtn').onclick = openScan;
+$('scanClose').onclick = () => closeScan();
 
 
 function itemsIn(id) { return D.P.filter(p => locOf(p) === id).sort((a, b) => b.o - a.o); }
@@ -186,7 +367,13 @@ function itemRow(p, withMove) {
   nm.appendChild(sm);
   row.appendChild(nm);
   const loc = locOf(p);
-  if (withMove) {
+  const px = pickMode ? pickOf(p) : null;
+  if (withMove && px) {
+    const b = el('button', null, px.done ? '✔ 챙김 (취소)' : '챙김 ×' + px.qty);
+    if (!px.done) { b.style.background = 'var(--acc)'; b.style.color = '#fff'; }
+    b.onclick = ev => { ev.stopPropagation(); px.done = !px.done; savePick(); if (selCell) focusCell(selCell, true); else renderMap(); };
+    row.appendChild(b);
+  } else if (withMove) {
     const b = el('button', null, '위치 이동');
     b.onclick = ev => { ev.stopPropagation(); startMove(p); };
     row.appendChild(b);
@@ -237,6 +424,14 @@ function renderMap() {
 }
 
 function fillNames(span, id, items) {
+  if (pickMode) {
+    const pk = items.filter(p => pickOf(p));
+    if (pk.length) {
+      span.textContent = '';
+      pk.forEach(p => { const x = pickOf(p); span.appendChild(el('div', x.done ? 'pdone' : '', (x.done ? '✔ ' : '') + p.n + ' ×' + x.qty)); });
+      return;
+    }
+  }
   if (id === selCell) {
     if (selProd && items.includes(selProd)) {
       span.textContent = selProd.n;
@@ -247,6 +442,13 @@ function fillNames(span, id, items) {
   } else span.textContent = items.map(p => p.n).join(' · ') || '(빈 칸)';
 }
 
+function markCell(e, id, items) {   // 검색 중이거나 챙기는 중이면 해당 칸만 밝게
+  if (pickMode) {
+    const pk = items.filter(p => pickOf(p));
+    e.classList.add(!pk.length ? 'dim' : pk.every(p => pickOf(p).done) ? 'picked' : 'hit');
+  } else if (hits && id !== selCell) e.classList.add(items.some(p => hits.has(p)) ? 'hit' : 'dim');
+}
+
 function cellEl(id, label, cls, items, cntText) {
   const cell = el('div', 'cell ' + cls);
   cell.id = 'c-' + id;
@@ -254,7 +456,7 @@ function cellEl(id, label, cls, items, cntText) {
   const names = el('span', 'names'); fillNames(names, id, items); cell.appendChild(names);
   cell.appendChild(el('span', 'cnt', cntText));
   cell.onclick = () => moving ? finishMove(id) : focusCell(id, true);
-  if (hits && id !== selCell) cell.classList.add(items.some(p => hits.has(p)) ? 'hit' : 'dim');
+  markCell(cell, id, items);
   if (id === selCell) cell.classList.add('sel');
   if (moving) cell.classList.add('target');
   return cell;
@@ -271,7 +473,7 @@ function aisleEl(bay) {
     a.appendChild(el('span', 'cnt', items.length + '/' + AISLE_CAP));
   }
   a.onclick = () => moving ? finishMove(id) : focusCell(id, true);
-  if (hits && id !== selCell) a.classList.add(items.some(p => hits.has(p)) ? 'hit' : 'dim');
+  markCell(a, id, items);
   if (id === selCell) a.classList.add('sel');
   if (moving) a.classList.add('target');
   return a;
@@ -362,8 +564,9 @@ $('flip').onclick = () => { doorTop = !doorTop; save(); renderMap(); };
 function search() {
   const q = norm($('q').value), box = $('results'); box.textContent = '';
   if (!q) { hits = null; renderMap(); return; }
-  const hit = D.P.filter(p => norm(p.n).includes(q) || p.s.includes(q) || norm(p.v).includes(q));
+  const hit = D.P.filter(p => matchQ(p, q));
   hits = new Set(hit);
+  if (pickMode) endPick(false);
   box.appendChild(el('div', 'meta', '검색 결과 ' + hit.length + '건 · 아래 약도에 해당 칸만 밝게 표시됩니다'));
   hit.forEach(p => box.appendChild(itemRow(p, false)));
   renderMap();

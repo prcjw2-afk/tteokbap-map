@@ -91,7 +91,11 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 .warn{color:var(--hot);font-weight:700}
 .item .btns{display:flex;flex-direction:column;gap:4px;flex:none}
 .qn{flex:none;font-weight:800;font-size:18px;min-width:44px;text-align:center}
-#reader{width:100%;max-width:480px;margin:0 auto;background:#000;min-height:200px;border-radius:10px;overflow:hidden}
+#reader{position:relative;width:100%;max-width:480px;margin:0 auto;background:#000;min-height:200px;border-radius:10px;overflow:hidden;line-height:0}
+#reader video{width:100%;height:auto;display:block}
+.sframe{position:absolute;left:4%;top:25%;width:92%;height:50%;border:2px solid #ff2a2a;box-shadow:0 0 0 2000px rgba(0,0,0,.25);pointer-events:none}
+.sline{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff2a2a;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
 #scanMsg{margin:10px 0;font-size:14px}
 #qty{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px}
 .qbox{background:var(--card);border-radius:14px;padding:16px;font-size:16px}
@@ -177,7 +181,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261202153423';
+const BUILD = '261202161454';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -314,28 +318,60 @@ $('pickBarEnd').onclick = () => {
 };
 
 // ── 바코드 스캔(폰 카메라) ──
-function loadScanLib() {
-  return new Promise((ok, fail) => {
-    if (window.Html5Qrcode) { ok(); return; }
-    const s = document.createElement('script');
-    s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-    s.onload = () => ok(); s.onerror = () => fail(new Error('스캔 도구를 불러오지 못했습니다(인터넷 확인)'));
-    document.head.appendChild(s);
-  });
+// 인식은 zxing(WASM) 기반 BarcodeDetector, 화면은 고화질 뒷카메라 + 빨간 안내 네모.
+const SCAN_FMT = ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf'];
+const SCAN_LIB = 'https://cdn.jsdelivr.net/npm/barcode-detector@2.3.1/dist/es/pure.min.js';
+const BAND = {x: 0.04, y: 0.25, w: 0.92, h: 0.5};   // 화면에서 읽는 띠(빨간 네모와 같은 자리)
+let detector = null, scanStream = null, scanTimer = null, scanBusy = false, scanOn = false;
+function loadDetector() {
+  if (detector) return Promise.resolve(detector);
+  const native = ('BarcodeDetector' in window)
+    ? window.BarcodeDetector.getSupportedFormats().then(s => SCAN_FMT.every(f => s.includes(f)) ? new window.BarcodeDetector({formats: SCAN_FMT}) : null).catch(() => null)
+    : Promise.resolve(null);
+  return native.then(d => d || import(SCAN_LIB).then(m => new m.BarcodeDetector({formats: SCAN_FMT}))).then(d => { detector = d; return d; });
+}
+function detectIn(source, sw, sh) {   // source의 가운데 띠만 잘라 읽음 → 바코드 글자들
+  const cv = detectIn.cv || (detectIn.cv = document.createElement('canvas'));
+  const x = Math.floor(sw * BAND.x), y = Math.floor(sh * BAND.y), w = Math.floor(sw * BAND.w), h = Math.floor(sh * BAND.h);
+  cv.width = w; cv.height = h;
+  cv.getContext('2d', {willReadFrequently: true}).drawImage(source, x, y, w, h, 0, 0, w, h);
+  return detector.detect(cv).then(r => r.map(o => o.rawValue));
 }
 function openScan() {
-  $('scan').style.display = 'block'; $('scanPick').textContent = ''; $('scanMsg').textContent = '카메라 준비 중…'; lastScan = '';
-  loadScanLib().then(() => {
-    const F = Html5QrcodeSupportedFormats;
-    scanner = new Html5Qrcode('reader', {formatsToSupport: [F.EAN_13, F.EAN_8, F.CODE_128, F.CODE_39, F.UPC_A, F.UPC_E, F.ITF], verbose: false});
-    return scanner.start({facingMode: 'environment'}, {fps: 10, qrbox: (w, h) => ({width: Math.floor(w * 0.85), height: Math.floor(Math.min(w, h) * 0.45)})}, onBarcode, () => {});
-  }).then(() => { $('scanMsg').textContent = '바코드를 네모 안에 비춰 주세요.'; })
-    .catch(e => { $('scanMsg').textContent = '카메라를 열지 못했습니다: ' + (e && e.message ? e.message : e) + ' — 닫고 이름 검색으로 담아 주세요.'; });
+  $('scan').style.display = 'block'; $('scanPick').textContent = ''; $('scanMsg').textContent = '카메라 준비 중…'; lastScan = ''; scanOn = true;
+  const box = $('reader'); box.textContent = '';
+  const video = document.createElement('video');
+  video.setAttribute('playsinline', ''); video.muted = true; video.autoplay = true;
+  const frame = el('div', 'sframe'); frame.appendChild(el('div', 'sline'));
+  box.appendChild(video); box.appendChild(frame);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('scanMsg').textContent = '이 브라우저에서는 카메라를 쓸 수 없습니다. 사파리나 크롬으로 열어 주세요.'; return; }
+  Promise.all([
+    loadDetector(),
+    navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}})
+  ]).then(([d, stream]) => {
+    if (!scanOn) { stream.getTracks().forEach(t => t.stop()); return; }
+    scanStream = stream; video.srcObject = stream;
+    const track = stream.getVideoTracks()[0];
+    try { track.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(() => {}); } catch (e) {}
+    return video.play().then(() => {
+      $('scanMsg').textContent = '바코드를 빨간 네모 안에 가로로 맞추고, 한 뼘쯤 떨어져서 비춰 주세요.';
+      scanTimer = setInterval(() => {
+        if (scanBusy || !video.videoWidth) return;
+        scanBusy = true;
+        detectIn(video, video.videoWidth, video.videoHeight).then(vals => { scanBusy = false; if (scanOn && vals.length) onBarcode(vals[0]); }, () => { scanBusy = false; });
+      }, 150);
+    });
+  }).catch(e => {
+    const m = e && e.name === 'NotAllowedError' ? '카메라 사용이 허용되지 않았습니다. 설정에서 이 사이트의 카메라를 허용해 주세요.' : '카메라를 열지 못했습니다: ' + (e && e.message ? e.message : e);
+    $('scanMsg').textContent = m + ' (닫고 이름 검색으로 담을 수 있습니다)';
+  });
 }
 function closeScan(then) {
-  const s = scanner; scanner = null;
-  const hide = () => { $('scan').style.display = 'none'; $('reader').textContent = ''; if (then) then(); };
-  if (s) { try { s.stop().then(() => { try { s.clear(); } catch (e) {} hide(); }, hide); } catch (e) { hide(); } } else hide();
+  scanOn = false;
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $('scan').style.display = 'none'; $('reader').textContent = '';
+  if (then) then();
 }
 function onBarcode(text) {
   text = String(text).trim();

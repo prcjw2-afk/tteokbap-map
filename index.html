@@ -55,7 +55,8 @@ main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
 .aisle.sel .names{font-size:14px;font-weight:800}.aisle.sel .names small{display:block;font-weight:400;font-size:10px;color:var(--sub)}
 .aisle.target{outline:2px dashed var(--acc);outline-offset:-2px}
 .bay{border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
-.bay h3{margin:0;font-size:12px;padding:2px 6px;background:var(--line)}
+.bay h3{margin:0;font-size:15px;font-weight:800;text-align:center;letter-spacing:1px;padding:3px 6px}
+.bay h3.L{background:#fff;color:#111;border-bottom:2px solid #111}.bay h3.R{background:#111;color:#fff;border-bottom:2px solid #111}
 .bay.blocked{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px;text-align:center;padding:8px;background:repeating-linear-gradient(45deg,var(--empty) 0 8px,transparent 8px 16px)}
 .cell{display:flex;gap:5px;align-items:center;min-height:38px;padding:3px 5px;border-top:1px solid var(--line);border-left:6px solid var(--empty);cursor:pointer;font-size:12px}
 .cell.hot{border-left-color:var(--hot)}.cell.warm{border-left-color:var(--warm)}.cell.cool{border-left-color:var(--cool)}
@@ -214,7 +215,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261203151012';
+const BUILD = '261203211917';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -820,7 +821,7 @@ function aisleEl(bay) {
 
 function bayCard(side, bay) {
   const card = el('div', 'bay');
-  card.appendChild(el('h3', null, SIDE[side] + bay));
+  card.appendChild(el('h3', side, SIDE[side] + bay));
   if (blocked.has(side + '-' + bay)) { const b = el('div', 'bay blocked', '다른 짐(선반 적재 불가)'); b.style.border = '0'; b.style.minHeight = '60px'; card.appendChild(b); }
   for (let t = 1; t <= 4; t++) {
     const id = side + '-' + bay + '-' + t, c = cellById[id];

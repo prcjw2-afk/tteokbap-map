@@ -143,7 +143,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
     <b>시제품 안내</b><br>
     · 배치는 <b>추천안</b>이며 현재 실제 위치가 아닙니다.<br>
     · 위치 이동은 <b>이 기기에만</b> 저장됩니다(정식판은 구글 시트에 저장되어 전 직원 공유).<br>
-    · 층은 맨 아래가 1층, 맨 위가 4층입니다(상태 엑셀 1행=맨 위로 가정). 가운데 옅은 갈색은 통로이며, 정리 중 구획마다 3개까지 임시로 내려둘 수 있습니다. 좌·우는 입구에서 들어가며 본 방향입니다.<br>
+    · 층은 맨 아래가 1층, 맨 위가 4층(통로 1번은 3층까지)입니다(상태 엑셀 1행=맨 위로 가정). 가운데 옅은 갈색은 통로이며, 정리 중 구획마다 3개까지 임시로 내려둘 수 있습니다. 좌·우는 입구에서 들어가며 본 방향입니다.<br>
     <button id="reset" style="margin-top:6px">추천 배치로 되돌리기</button>
   </div>
 </main>
@@ -185,7 +185,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261202163310';
+const BUILD = '261203103638';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -217,7 +217,7 @@ function boot() {
     const id = 'A-' + bay + '-T'; cellById[id] = {id, bay, sec: si + 1, aisle: true};
   }));
   $('meta').textContent = '품목 ' + D.P.length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
-  if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
+  if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층(통로 1번은 3층까지)이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
   pick = pick.filter(x => prodOf(x));
   savePick();
   search();

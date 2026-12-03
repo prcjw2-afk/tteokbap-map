@@ -131,6 +131,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 <header>
   <h1>이세계 떡밥창고 <small style="font-size:12px;color:var(--sub)"></small><button id="reload" style="display:none">새로고침</button></h1>
   <div class="meta" id="meta"></div>
+  <div class="meta" id="prog"></div>
   <input id="q" type="search" placeholder="떡밥 이름·매입처·SPEC 검색 (예: 토코, 글루텐, 139302)" autocomplete="off">
 </header>
 <main>
@@ -206,7 +207,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261203122801';
+const BUILD = '261203123952';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -240,7 +241,7 @@ function boot() {
     ['L', 'R'].forEach(side => { if (!blocked.has(side + '-' + bay)) { const id = side + '-' + bay + '-F'; cellById[id] = {id, side, bay, sec: si + 1, tier: 'F', floor: true}; } });
     const id = 'A-' + bay + '-T'; cellById[id] = {id, bay, sec: si + 1, aisle: true};
   }));
-  $('meta').textContent = '품목 ' + D.P.length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
+  $('meta').textContent = '떡밥 ' + D.P.filter(p => !p.etc).length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
   if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층(통로 1번은 3층까지)이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
   if (!SERVER) D.S = localState; else if (!D.S) D.S = {};
   pick = pick.filter(x => prodOf(x));
@@ -248,8 +249,11 @@ function boot() {
   search();
 }
 const locOf = p => SERVER ? p.loc : ((p.s in moved) ? moved[p.s] : p.loc);
+const locsOf = p => (locOf(p) || '').split(',').filter(l => l);   // 한 제품이 여러 곳에 있을 수 있음
+const homeOf = p => locsOf(p).find(l => cellById[l]) || null;
+const confirmed = id => !!stOf(id).at;   // 진열변경으로 실제 확인된 칸
 const isMoved = p => !SERVER && (p.s in moved);
-const locName = id => { if (!id) return '창고 없음'; if (id === UNSET) return '위치 미정'; const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 앞 박스' : '-' + (5 - t) + '층'); };
+const locName = id => { if (!id) return '창고 없음'; if (id === UNSET) return '위치 미정'; if (id.includes(',')) return id.split(',').map(locName).join(' · '); const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 앞 박스' : '-' + (5 - t) + '층'); };
 const norm = s => String(s).toLowerCase().replace(/[\s#()\[\]·,._\-\/]+/g, '');
 // 토막이 이름 안에 있는 자리들. 숫자 토막은 다른 숫자의 일부(15의 5)로는 잡지 않음
 function spots(name, tok) {
@@ -296,7 +300,7 @@ function savePick() {
   try { localStorage.setItem(CKEY, JSON.stringify(pick)); } catch (e) {}
   $('pickBtn').textContent = '떡밥 챙기기' + (pick.length ? ' (' + pick.length + ')' : '');
   if (pickMode) {
-    const done = pick.filter(x => x.done).length, none = pick.filter(x => { const p = prodOf(x); return p && !cellById[locOf(p)]; }).length;
+    const done = pick.filter(x => x.done).length, none = pick.filter(x => { const p = prodOf(x); return p && !homeOf(p); }).length;
     $('pickBarMsg').textContent = '챙기는 중 ' + done + '/' + pick.length + (none ? ' · 창고에 없음 ' + none : '');
   }
 }
@@ -445,10 +449,11 @@ function onBarcode(text) {
   const now = Date.now();
   if (text === lastScan && now - lastScanAt < 2500) return;
   lastScan = text; lastScanAt = now;
-  const found = D.P.filter(p => (p.bc || []).includes(text));
+  const found = D.P.filter(p => (p.bc || []).some(b => unz(b) === unz(text)));
   if (edit && found.length === 1) { $('scanPick').textContent = ''; scanAdd(found[0]); return; }
   if (found.length === 1) { closeScan(() => askQty(found[0], true)); return; }
   const box = $('scanPick'); box.textContent = '';
+  if (!found.length && edit) { lookupScan(text); return; }
   if (!found.length) { $('scanMsg').textContent = '떡밥 리스트에 없는 바코드입니다: ' + text; return; }
   $('scanMsg').textContent = '같은 바코드 품목이 ' + found.length + '개입니다. 골라 주세요.';
   found.forEach(p => { const b = el('button', null, p.n); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => { if (edit) { box.textContent = ''; scanAdd(p); } else closeScan(() => askQty(p, true)); }; box.appendChild(b); });
@@ -457,10 +462,48 @@ $('scanBtn').onclick = openScan;
 $('scanClose').onclick = () => closeScan();
 
 // ── 진열변경: 한 칸에 둘 제품을 새로 담아 한꺼번에 등록(등록 전에는 아무것도 바뀌지 않음) ──
-let edit = null;   // {id, list:[SPEC], before:[SPEC]}
+let edit = null;   // {id, list:[SPEC], before:[SPEC], also:Set(다른 자리도 유지), ext:{전제품에서 찾은 품목}}
+const prodBy = s => D.P.find(q => q.s === s) || edit.ext[s];
+const unz = b => String(b).toUpperCase().replace(/^0+(?=\d+$)/, '');
+const bcSeen = {};   // 이번에 조회한 바코드(다시 찍으면 기다리지 않음)
+function extOf(x) { return D.P.find(q => q.s === x.s) || {s: x.s, n: x.n, bc: x.bc || [], etc: 1, loc: null, base: null, q: 0, o: 0, m: null, v: '', box: 0, sea: 0, blk: 0, pin: 0, so: 0, sh: 0, qu: 1}; }
+function lookupScan(text) {
+  if (bcSeen[text]) { showExt(bcSeen[text], text); return; }
+  if (lookupScan.busy) return;
+  lookupScan.busy = true; $('scanMsg').textContent = '떡밥이 아닌 바코드 → ERP 전제품에서 찾는 중… ' + text;
+  const mine = edit;
+  call('lookup', [pin, text]).then(r => {
+    lookupScan.busy = false;
+    if (edit !== mine || !scanOn) return;
+    if (!r || r.err) { $('scanMsg').textContent = r ? r.err : '찾지 못했습니다.'; return; }
+    const P = r.P.filter(x => x.bc.some(b => unz(b) === unz(text)));
+    if (P.length) bcSeen[text] = P;
+    showExt(P, text);
+  }, e => { lookupScan.busy = false; lastScan = ''; $('scanMsg').textContent = '조회하지 못했습니다. 다시 비춰 주세요: ' + e.message; });
+}
+function showExt(P, text) {
+  const box = $('scanPick'); box.textContent = '';
+  if (!P.length) { $('scanMsg').textContent = 'ERP 전제품에도 없는 바코드입니다: ' + text; return; }
+  const add = x => { box.textContent = ''; const p = extOf(x); edit.ext[p.s] = p; scanAdd(p); };
+  if (P.length === 1) { add(P[0]); return; }
+  $('scanMsg').textContent = '같은 바코드 제품이 ' + P.length + '개입니다. 골라 주세요.';
+  P.forEach(x => { const b = el('button', null, x.n + ' (' + x.s + ')'); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => add(x); box.appendChild(b); });
+}
+function searchAll() {
+  const raw = $('eq').value.trim(), mine = edit, res = $('eres');
+  if (norm(raw).length < 2) { alert('두 글자 이상 적어 주세요.'); return; }
+  res.textContent = ''; res.appendChild(el('div', 'meta', 'ERP 전제품에서 찾는 중… (몇 초 걸립니다)'));
+  call('lookup', [pin, raw]).then(r => {
+    if (edit !== mine || $('eq').value.trim() !== raw) return;
+    res.textContent = '';
+    if (!r || r.err) { res.appendChild(el('div', 'warn', r ? r.err : '찾지 못했습니다.')); return; }
+    res.appendChild(el('div', 'meta', 'ERP 전제품 ' + r.total + '건' + (r.total > r.P.length ? ' (짧은 이름부터 ' + r.P.length + '건, 이름을 더 적으면 줄어듭니다)' : '')));
+    r.P.forEach(x => { const p = extOf(x); res.appendChild(editRow(p, 'SPEC ' + p.s + ' · ' + locName(locOf(p)), '담기', () => { edit.ext[p.s] = p; const m = editAdd(p); if (m.indexOf('담음') !== 0) alert(m); else { $('eq').value = ''; renderEdit(); } })); });
+  }, e => { res.textContent = ''; res.appendChild(el('div', 'warn', '조회하지 못했습니다: ' + e.message)); });
+}
 function saveState() { try { localStorage.setItem(SKEY, JSON.stringify(D.S)); } catch (e) {} }
 function openEdit(id) {
-  edit = {id, list: [], before: itemsIn(id).map(p => p.s)};
+  edit = {id, list: [], before: itemsIn(id).map(p => p.s), also: new Set(), ext: {}};
   $('eTitle').textContent = locName(id) + ' 진열변경'; $('eq').value = '';
   $('edit').style.display = 'block'; $('edit').scrollTop = 0; renderEdit();
 }
@@ -490,47 +533,58 @@ function renderEdit() {
   if (norm(raw)) {
     const hit = findQ(raw);
     res.appendChild(el('div', 'meta', '찾은 품목 ' + hit.length + '건' + (hit.length > 10 ? ' (위 10건)' : '')));
+    const ab = el('button', null, '떡밥 아닌 제품: ERP 전제품에서 찾기'); ab.style.cssText = 'display:block;width:100%;margin:6px 0;padding:10px'; ab.onclick = searchAll;
+    if (!hit.length) res.appendChild(ab);
     hit.slice(0, 10).forEach(p => {
       if (edit.list.includes(p.s)) { res.appendChild(editRow(p, '담김', '빼기', () => editDrop(p.s))); return; }
       res.appendChild(editRow(p, '지금 위치 ' + locName(locOf(p)), '담기', () => { const m = editAdd(p); if (m.indexOf('담음') !== 0) alert(m); else { $('eq').value = ''; renderEdit(); } }));
     });
+    if (hit.length) res.appendChild(ab);
   }
   $('ecount').textContent = edit.list.length + '개';
   const list = $('elist'); list.textContent = '';
   if (!edit.list.length) list.appendChild(el('div', 'meta', '바코드를 찍거나 이름으로 찾아 담아 주세요.'));
   edit.list.forEach(s => {
-    const p = D.P.find(q => q.s === s), loc = locOf(p);
-    list.appendChild(editRow(p, loc === edit.id ? '이 칸에 그대로' : locName(loc) + ' → ' + locName(edit.id), '빼기', () => editDrop(s)));
+    const p = prodBy(s), ls = locsOf(p), others = ls.filter(l => l !== edit.id && cellById[l]), here = ls.includes(edit.id), both = edit.also.has(s);
+    const to = locName(edit.id), o = others.map(locName).join(' · ');
+    const row = editRow(p, here ? '이 칸에 그대로' + (o ? ' (다른 자리도 유지: ' + o + ')' : '') : !o ? (p.etc ? '떡밥 아님 · ' : '') + to + '에 새로 등록' : both ? o + ' 그대로 + ' + to + '에도' : o + ' → ' + to + ' (옮김)', '빼기', () => editDrop(s));
+    if (!here && o) { const b = el('button', null, both ? '옮김으로' : '여기에도 두기'); b.onclick = () => { if (both) edit.also.delete(s); else edit.also.add(s); renderEdit(); }; row.appendChild(b); }
+    list.appendChild(row);
   });
   const cur = $('ecur'); cur.textContent = '';
   if (!edit.before.length) cur.appendChild(el('div', 'meta', '없음'));
   edit.before.forEach(s => {
     const p = D.P.find(q => q.s === s);
     if (edit.list.includes(s)) cur.appendChild(editRow(p, '그대로 둠', '빼기', () => editDrop(s)));
-    else cur.appendChild(editRow(p, '등록하면 이 칸에서 빠짐 → 위치 미정', '그대로 담기', () => { const m = editAdd(p); if (m.indexOf('담음') !== 0) alert(m); }, 'out'));
+    else cur.appendChild(editRow(p, '등록하면 이 칸에서 빠짐' + (locsOf(p).length > 1 || p.etc ? '' : ' → 위치 미정'), '그대로 담기', () => { const m = editAdd(p); if (m.indexOf('담음') !== 0) alert(m); }, 'out'));
   });
   $('eOk').textContent = '등록' + (edit.list.length ? ' (' + edit.list.length + '개)' : '');
 }
-function editDrop(s) { edit.list = edit.list.filter(x => x !== s); renderEdit(); }
+function editDrop(s) { edit.list = edit.list.filter(x => x !== s); edit.also.delete(s); renderEdit(); }
 function commitEdit(st, memo) {
   const id = edit.id, list = st ? [] : edit.list.slice(), before = edit.before.slice();
   const out = before.filter(s => !list.includes(s));
-  const done = state => {
-    const set = (s, loc) => { const p = D.P.find(q => q.s === s); if (SERVER) p.loc = loc; else if (loc === p.loc) delete moved[s]; else moved[s] = loc; };
-    out.forEach(s => set(s, UNSET)); list.forEach(s => set(s, id));
+  const also = [...edit.also].filter(s => list.includes(s)), ext = edit.ext;
+  const done = (state, locs) => {
+    const set = (s, loc) => { let p = D.P.find(q => q.s === s); if (!p) { p = ext[s]; D.P.push(p); } if (SERVER) p.loc = loc; else if (loc === p.loc) delete moved[s]; else moved[s] = loc; };
+    if (locs) Object.keys(locs).forEach(s => set(s, locs[s]));
+    else {
+      out.forEach(s => { const p = D.P.find(q => q.s === s); set(s, locsOf(p).filter(l => l !== id).join(',') || (p.etc ? null : UNSET)); });
+      list.forEach(s => { const old = locsOf(D.P.find(q => q.s === s) || ext[s]).filter(l => l !== UNSET); set(s, also.includes(s) ? [...new Set(old.concat(id))].join(',') : old.includes(id) ? old.join(',') : id); });
+    }
     D.S[id] = state;
     if (!SERVER) { save(); saveState(); }
     closeEdit(false); search(); focusCell(id, true);
   };
   if (!SERVER) { done({st, memo, who: '', at: new Date().toLocaleString('ko-KR')}); return; }
   $('busy').style.display = 'flex';
-  call('setCell', [pin, id, list, before, st, memo, who]).then(r => {
+  call('setCell', [pin, id, list, before, st, memo, who, also]).then(r => {
     $('busy').style.display = 'none';
     if (!r || r.err) { alert(r ? r.err : '저장하지 못했습니다.'); return; }   // 담은 목록은 그대로 남김
-    done(r.state);
+    done(r.state, r.locs);
   }, e => { $('busy').style.display = 'none'; alert('저장하지 못했습니다. 담은 목록은 그대로 있으니 다시 눌러 주세요.\n' + e.message); });
 }
-const outMsg = keep => { const n = edit.before.filter(s => !keep.includes(s)).length; return n ? '\n지금 있던 ' + n + '개는 「위치 미정」이 됩니다.' : ''; };
+const outMsg = keep => { const n = edit.before.filter(s => !keep.includes(s)).length; return n ? '\n지금 있던 ' + n + '개는 이 칸에서 빠집니다(다른 자리가 없으면 「위치 미정」).' : ''; };
 $('eOk').onclick = () => {
   if (!edit.list.length) { alert('담은 제품이 없습니다. 제품이 없는 칸이면 자리비움이나 진열없음을 눌러 주세요.'); return; }
   if (confirm(locName(edit.id) + '에 ' + edit.list.length + '개를 등록할까요?' + outMsg(edit.list))) commitEdit('', '');
@@ -545,28 +599,30 @@ $('eScan').onclick = openScan;
 $('eq').addEventListener('input', renderEdit);
 
 
-function itemsIn(id) { return D.P.filter(p => locOf(p) === id).sort((a, b) => b.o - a.o); }
+function itemsIn(id) { return D.P.filter(p => locsOf(p).includes(id)).sort((a, b) => b.o - a.o); }
 
 function tags(p, parent) {
   if (p.blk) parent.appendChild(el('span', 'tag blk', '박스째'));
   if (p.so) parent.appendChild(el('span', 'tag', '작은 제품·매장에 전량'));
   if (p.pin && !isMoved(p) && p.loc === p.base) parent.appendChild(el('span', 'tag', '지정 자리'));
   if (p.sea) parent.appendChild(el('span', 'tag sea', '바다·무거움'));
-  const c = cellById[locOf(p)];
-  if (c && c.hid) parent.appendChild(el('span', 'tag hid', '가려진 칸'));
+  if (p.etc) parent.appendChild(el('span', 'tag', '떡밥 아님'));
+  if (homeOf(p) && !locsOf(p).some(confirmed)) parent.appendChild(el('span', 'tag', '미확인 위치'));
+  if (locsOf(p).some(l => cellById[l] && cellById[l].hid)) parent.appendChild(el('span', 'tag hid', '가려진 칸'));
   if (isMoved(p)) parent.appendChild(el('span', 'tag', '위치 변경됨'));
 }
 
-function itemRow(p, withMove) {
+function itemRow(p, withMove, from) {
   const row = el('div', 'item');
   const nm = el('div', 'nm');
   nm.appendChild(el('b', null, p.n));
   const sm = el('small');
   tags(p, sm);
-  sm.appendChild(document.createTextNode('SPEC ' + p.s + ' · 재고 ' + (p.qu ? '미확인' : p.q) + (p.blk && p.box ? '(약 ' + (p.q / p.box).toFixed(1) + '박스)' : '') + ' · 출고 ' + p.o + ' (최근 3개월 ' + (p.m ? p.m.join('/') : '미확인') + ')' + (p.v ? ' · ' + p.v : '')));
+  sm.appendChild(document.createTextNode(p.etc ? 'SPEC ' + p.s : 'SPEC ' + p.s + ' · 재고 ' + (p.qu ? '미확인' : p.q) + (p.blk && p.box ? '(약 ' + (p.q / p.box).toFixed(1) + '박스)' : '') + ' · 출고 ' + p.o + ' (최근 3개월 ' + (p.m ? p.m.join('/') : '미확인') + ')' + (p.v ? ' · ' + p.v : '')));
   nm.appendChild(sm);
   row.appendChild(nm);
   const loc = locOf(p);
+  if (withMove && from && locsOf(p).length > 1) sm.appendChild(el('div', null, '다른 자리: ' + locsOf(p).filter(l => l !== from).map(locName).join(' · ')));
   const px = pickMode ? pickOf(p) : null;
   if (withMove && px) {
     const b = el('button', null, px.done ? '✔ 챙김 (취소)' : '챙김 ×' + px.qty);
@@ -575,16 +631,25 @@ function itemRow(p, withMove) {
     row.appendChild(b);
   } else if (withMove) {
     const b = el('button', null, '위치 이동');
-    b.onclick = ev => { ev.stopPropagation(); startMove(p); };
+    b.onclick = ev => { ev.stopPropagation(); startMove(p, from); };
     row.appendChild(b);
   } else {
-    row.appendChild(el('span', 'loc' + (!cellById[loc] ? ' none' : (loc.endsWith('-F') || loc.startsWith('A-')) ? ' flr' : ''), locName(loc)));
-    row.onclick = () => { if (cellById[loc]) focusCell(loc, false, p); else openStore(p); };
+    const go = l => { if (cellById[l]) focusCell(l, false, p); else openStore(p); };
+    const ls = locsOf(p), bs = el('div', 'btns');
+    (ls.length ? ls : [loc]).forEach(l => {
+      const c = el('span', 'loc' + (!cellById[l] ? ' none' : (l.endsWith('-F') || l.startsWith('A-')) ? ' flr' : ''), locName(l));
+      c.onclick = ev => { ev.stopPropagation(); go(l); };
+      bs.appendChild(c);
+    });
+    row.appendChild(bs);
+    row.onclick = () => go(homeOf(p) || loc);
   }
   return row;
 }
 
 function renderMap() {
+  const okN = D.C.filter(c => confirmed(c.id)).length, un0 = D.P.filter(p => homeOf(p) && !locsOf(p).some(confirmed)).length;
+  $('prog').textContent = '진열 등록 ' + okN + '/' + D.C.length + '칸 · 위치 미확인 ' + un0 + '품목';
   const map = $('map'); map.textContent = '';
   const order = doorTop ? ['R', 'L'] : ['L', 'R'];   // 화면 왼쪽, 오른쪽
   const door = el('div', 'door' + (doorTop ? '' : ' bottom'), doorTop ? '입구\n▼' : '▲\n입구');
@@ -620,7 +685,7 @@ function renderMap() {
   const un = D.P.filter(p => locOf(p) === UNSET);
   $('unsetBox').style.display = un.length ? '' : 'none'; $('unsetCnt').textContent = un.length + '개'; $('unsetList').textContent = '';
   un.forEach(p => $('unsetList').appendChild(itemRow(p, true)));
-  const store = D.P.filter(p => !locOf(p));
+  const store = D.P.filter(p => !locOf(p) && !p.etc);
   $('storeCnt').textContent = store.length + '개';
   const sl = $('storeList'); sl.textContent = '';
   store.forEach(p => sl.appendChild(itemRow(p, true)));
@@ -715,7 +780,7 @@ function focusCell(id, noScroll, prod) {
   if (st.at) sh.appendChild(el('div', 'meta', '✔ 진열 등록 ' + st.at + (st.who ? ' · ' + st.who : '') + (st.st ? ' · ' + (st.st === '비움' ? '자리비움' : st.st) + (st.memo ? ' (' + st.memo + ')' : '') : '')));
   const items = itemsIn(id);
   if (!items.length) sh.appendChild(el('div', 'meta', '빈 칸입니다.'));
-  items.forEach(p => sh.appendChild(itemRow(p, true)));
+  items.forEach(p => sh.appendChild(itemRow(p, true, id)));
   sh.style.display = 'block';
   if (!noScroll) $('c-' + id).scrollIntoView({block: 'center', behavior: 'smooth'});
 }
@@ -727,26 +792,28 @@ function openStore(p) {
 }
 function closeSheet() { $('sheet').style.display = 'none'; selCell = null; selProd = null; renderMap(); }
 
-function startMove(p) {
-  moving = p; $('sheet').style.display = 'none';
+let moveFrom = null;
+function startMove(p, from) {
+  moving = p; moveFrom = from || null; $('sheet').style.display = 'none';
   $('moveMsg').textContent = '「' + p.n + '」 옮길 칸을 누르세요';
   $('moveBar').style.display = 'flex'; renderMap();
 }
 function finishMove(id) {
-  if (cellById[id].aisle && locOf(moving) !== id && itemsIn(id).length >= AISLE_CAP) { alert('통로 임시 자리는 구획마다 ' + AISLE_CAP + '개까지입니다.'); return; }
+  if (cellById[id].aisle && !locsOf(moving).includes(id) && itemsIn(id).length >= AISLE_CAP) { alert('통로 임시 자리는 구획마다 ' + AISLE_CAP + '개까지입니다.'); return; }
   if (stOf(id).st === '진열없음' && !confirm('「진열없음」으로 표시된 칸입니다. 그래도 여기로 옮길까요? (표시는 풀립니다)')) return;
-  const p = moving; moving = null; $('moveBar').style.display = 'none';
+  const p = moving, from = moveFrom; moving = null; $('moveBar').style.display = 'none';
   if (SERVER) {
-    if (id === p.loc) { renderMap(); return; }
+    if (id === p.loc || id === from) { renderMap(); return; }
     $('busy').style.display = 'flex';
-    call('movePos', [pin, p.s, id, who]).then(r => {
+    call('movePos', [pin, p.s, id, who, from || '']).then(r => {
       $('busy').style.display = 'none';
       if (r && r.err) { alert(r.err); renderMap(); return; }
-      p.loc = id; if (stOf(id).st) D.S[id] = Object.assign({}, D.S[id], {st: '', memo: ''}); search(); focusCell(id, true, p);
+      p.loc = r.loc || id; if (stOf(id).st) D.S[id] = Object.assign({}, D.S[id], {st: '', memo: ''}); search(); focusCell(id, true, p);
     }, e => { $('busy').style.display = 'none'; alert('저장하지 못했습니다. 다시 시도해 주세요.\n' + e.message); renderMap(); });
     return;
   }
-  if (id === p.loc) delete moved[p.s]; else moved[p.s] = id;
+  const nl = from && locsOf(p).includes(from) ? [...new Set(locsOf(p).map(l => l === from ? id : l))].join(',') : id;
+  if (nl === p.loc) delete moved[p.s]; else moved[p.s] = nl;
   if (stOf(id).st) { D.S[id].st = ''; D.S[id].memo = ''; saveState(); }
   save(); search(); focusCell(id, true, p);
 }

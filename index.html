@@ -69,6 +69,7 @@ main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
 .cell.hit .names{display:block;font-weight:700;font-size:13px}
 .cell.sel{outline:3px solid var(--acc);outline-offset:-3px;animation:pulse 1s 3}
 .cell.sel .names{display:block;font-weight:800;font-size:17px;line-height:1.3}
+.cell.sel .cnt{display:none}
 .cell.sel .names small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
 .cell.target{outline:2px dashed var(--acc);outline-offset:-2px}
 @keyframes pulse{50%{background:rgba(47,107,79,.35)}}
@@ -78,8 +79,14 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 #moveBar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--acc);color:#fff;padding:12px;display:none;justify-content:space-between;align-items:center;gap:8px}
 #moveBar button{border-color:#fff;color:#fff}
 #pickBtn{background:var(--box);border-color:var(--doorline);color:#2a1c08;font-weight:700;font-size:13px;padding:8px 6px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#pick,#scan{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;overflow:auto;padding:12px 12px 90px}
-#scan{z-index:16}
+#pick,#scan,#edit{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;overflow:auto;padding:12px 12px 90px}
+#scan{z-index:16}#edit{z-index:14}
+#sheet h2 .mid{flex:1;text-align:center}#sheet h2 .mid button,#eOk{background:var(--acc);color:#fff;font-weight:700}
+#sheet h2{gap:8px}.cell.st .names{color:var(--sub);font-weight:700}
+.cell.no{background:repeating-linear-gradient(45deg,var(--empty) 0 8px,transparent 8px 16px)}
+.ok{color:var(--acc);font-weight:800}
+.estate{display:flex;gap:8px;margin:12px 0}.estate button{flex:1;padding:11px 4px}
+.item.out{opacity:.6}
 .phead{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:10px}
 .prow{display:flex;gap:8px}
 .prow input{flex:1;min-width:0;padding:11px 12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -137,6 +144,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   </div>
   <div class="toprow"><button id="flip">전환 : 입구위치</button><div id="doorTop"></div><button id="pickBtn">떡밥 챙기기</button></div>
   <div id="map"></div>
+  <div id="unsetBox" style="display:none"><div class="sec" style="margin-top:14px"><b>위치 미정(칸에서 빠졌고 새 자리를 아직 등록하지 않음)</b> <span id="unsetCnt"></span></div><div id="unsetList"></div></div>
   <div class="sec" style="margin-top:14px"><b>창고에 없음(작은 제품은 매장에 전량 · 재고 3개 이하는 매장 진열 가정)</b> <span id="storeCnt"></span></div>
   <div id="storeList"></div>
   <div class="note" id="note">
@@ -163,6 +171,19 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   <div id="plist"></div>
   <div class="pfoot"><button id="pickClear">리스트 비우기</button><button id="pickGo">창고로 이동</button></div>
 </div>
+<div id="edit">
+  <div class="phead"><b id="eTitle"></b><button id="eCancel">취소</button></div>
+  <div class="meta">아래 「등록」을 눌러야 바뀝니다. 취소하면 원래대로 남습니다.</div>
+  <div class="prow" style="margin-top:8px"><input id="eq" type="search" placeholder="이름·SPEC·바코드 숫자로 찾기" autocomplete="off"><button id="eScan">📷 바코드</button></div>
+  <div id="eres"></div>
+  <div class="sec" style="margin-top:12px"><b>이 칸에 새로 둘 제품</b> <span id="ecount"></span></div>
+  <div id="elist"></div>
+  <div class="sec" style="margin-top:12px"><b>지금 등록돼 있는 제품</b></div>
+  <div id="ecur"></div>
+  <div class="sec" style="margin-top:12px"><b>제품을 두지 않는 칸이라면</b></div>
+  <div class="estate"><button id="eEmpty">자리비움<br><small>지금 비어 있음</small></button><button id="eNone">진열없음<br><small>다른 물건·가려서 못 둠</small></button></div>
+  <div class="pfoot"><button id="eCancel2">취소</button><button id="eOk">등록</button></div>
+</div>
 <div id="scan">
   <div class="phead"><b>바코드 스캔</b><button id="scanClose">닫기</button></div>
   <div id="reader"></div>
@@ -185,7 +206,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261203103638';
+const BUILD = '261203122801';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -208,7 +229,10 @@ let moved = {}, doorTop = true;
 try { moved = JSON.parse(localStorage.getItem(KEY) || '{}'); doorTop = localStorage.getItem(VKEY) !== 'bottom'; } catch (e) { moved = {}; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(moved)); localStorage.setItem(VKEY, doorTop ? 'top' : 'bottom'); } catch (e) {} };
 let cellById = {}, blocked = new Set(), pin = '', who = '';
-const AISLE_CAP = 3;
+const AISLE_CAP = 3, UNSET = '?', SKEY = 'ddeokbap-state';
+let localState = {};
+try { localState = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) {}
+const stOf = id => (D.S && D.S[id]) || {};
 function boot() {
   cellById = Object.fromEntries(D.C.map(c => [c.id, c]));
   blocked = new Set(D.B.map(b => b[0] + '-' + b[1]));
@@ -218,15 +242,48 @@ function boot() {
   }));
   $('meta').textContent = '품목 ' + D.P.length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
   if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층(통로 1번은 3층까지)이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
+  if (!SERVER) D.S = localState; else if (!D.S) D.S = {};
   pick = pick.filter(x => prodOf(x));
   savePick();
   search();
 }
 const locOf = p => SERVER ? p.loc : ((p.s in moved) ? moved[p.s] : p.loc);
 const isMoved = p => !SERVER && (p.s in moved);
-const locName = id => { if (!id) return '창고 없음'; const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 앞 박스' : '-' + (5 - t) + '층'); };
-const norm = s => s.toLowerCase().replace(/\s+/g, '');
-const matchQ = (p, q) => norm(p.n).includes(q) || p.s.includes(q) || norm(p.v).includes(q) || (q.length >= 4 && (p.bc || []).some(b => b.includes(q)));
+const locName = id => { if (!id) return '창고 없음'; if (id === UNSET) return '위치 미정'; const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 앞 박스' : '-' + (5 - t) + '층'); };
+const norm = s => String(s).toLowerCase().replace(/[\s#()\[\]·,._\-\/]+/g, '');
+// 토막이 이름 안에 있는 자리들. 숫자 토막은 다른 숫자의 일부(15의 5)로는 잡지 않음
+function spots(name, tok) {
+  const out = [], num = /^\d+$/.test(tok), dig = c => c >= '0' && c <= '9';
+  for (let i = name.indexOf(tok); i >= 0; i = name.indexOf(tok, i + 1)) {
+    if (num && (dig(name[i - 1] || '') || dig(name[i + tok.length] || ''))) continue;
+    out.push(i);
+  }
+  return out;
+}
+// 작을수록 가까운 결과, null=안 맞음
+function tokScore(p, toks) {
+  const name = norm(p.n), v = norm(p.v);
+  if (!toks.every(t => spots(name, t).length || (!/^\d+$/.test(t) && v.includes(t)) || (t.length >= 4 && p.s.includes(t)))) return null;
+  let best = 50;   // 순서가 다르거나 매입처로만 맞음
+  spots(name, toks[0]).forEach(s => {
+    let pos = s + toks[0].length, gapSum = 0, ok = true;
+    toks.slice(1).forEach(t => { const n = spots(name, t).find(k => k >= pos); if (n === undefined) ok = false; else { gapSum += n - pos; pos = n + t.length; } });
+    if (ok) best = Math.min(best, gapSum);
+  });
+  return best;
+}
+// 띄어 쓴 말은 전부 들어 있으면 찾음(토코 5 → 토코텍5). 붙여 쓴 말은 그대로 먼저 찾고, 없으면 글자·숫자를 나눠 다시 찾음
+function findQ(raw) {
+  const q = norm(raw);
+  if (!q) return [];
+  const words = String(raw).split(/\s+/).map(norm).filter(w => w);
+  const split = () => [].concat(...words.map(w => w.match(/\d+|\D+/g)));
+  const byTok = toks => D.P.map(p => [p, tokScore(p, toks)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1] || b[0].o - a[0].o).map(x => x[0]);
+  const exact = D.P.filter(p => norm(p.n).includes(q) || p.s.includes(q) || norm(p.v).includes(q) || (q.length >= 4 && (p.bc || []).some(b => b.includes(q))));
+  if (words.length === 1) return exact.length ? exact : byTok(split());
+  const t1 = byTok(words), seen = new Set(exact), out = exact.concat(t1.filter(p => !seen.has(p)));
+  return out.length ? out : byTok(split());
+}
 let selCell = null, selProd = null, moving = null, hits = null;
 
 // ── 떡밥 챙기기: 챙길 품목·수량 리스트(이 기기에 저장) ──
@@ -239,7 +296,7 @@ function savePick() {
   try { localStorage.setItem(CKEY, JSON.stringify(pick)); } catch (e) {}
   $('pickBtn').textContent = '떡밥 챙기기' + (pick.length ? ' (' + pick.length + ')' : '');
   if (pickMode) {
-    const done = pick.filter(x => x.done).length, none = pick.filter(x => { const p = prodOf(x); return p && !locOf(p); }).length;
+    const done = pick.filter(x => x.done).length, none = pick.filter(x => { const p = prodOf(x); return p && !cellById[locOf(p)]; }).length;
     $('pickBarMsg').textContent = '챙기는 중 ' + done + '/' + pick.length + (none ? ' · 창고에 없음 ' + none : '');
   }
 }
@@ -247,7 +304,7 @@ function stockText(p) { return p.qu ? '미확인' : p.q + '개'; }
 function renderPick() {
   const q = norm($('pq').value), res = $('pres'); res.textContent = '';
   if (q) {
-    const hit = D.P.filter(p => matchQ(p, q));
+    const hit = findQ($('pq').value);
     res.appendChild(el('div', 'meta', '찾은 품목 ' + hit.length + '건' + (hit.length > 8 ? ' (위 8건, 누르면 수량 입력)' : ' (누르면 수량 입력)')));
     hit.slice(0, 8).forEach(p => {
       const row = el('div', 'item'), nm = el('div', 'nm');
@@ -271,6 +328,7 @@ function renderPick() {
     const sm = el('small');
     sm.appendChild(document.createTextNode('현재고 ' + stockText(p) + ' · ' + locName(loc)));
     if (!loc) sm.appendChild(el('div', 'warn', '창고에 자리 없음 → 매장에서 확인'));
+    else if (loc === UNSET) sm.appendChild(el('div', 'warn', '위치 미정 → 새 자리가 아직 등록되지 않음'));
     else if (!p.qu && p.q <= x.qty) sm.appendChild(el('div', 'warn', '전체 재고가 ' + p.q + '개뿐 → 매장 진열분부터 확인'));
     nm.appendChild(sm); row.appendChild(nm);
     const bs = el('div', 'btns');
@@ -388,14 +446,103 @@ function onBarcode(text) {
   if (text === lastScan && now - lastScanAt < 2500) return;
   lastScan = text; lastScanAt = now;
   const found = D.P.filter(p => (p.bc || []).includes(text));
+  if (edit && found.length === 1) { $('scanPick').textContent = ''; scanAdd(found[0]); return; }
   if (found.length === 1) { closeScan(() => askQty(found[0], true)); return; }
   const box = $('scanPick'); box.textContent = '';
   if (!found.length) { $('scanMsg').textContent = '떡밥 리스트에 없는 바코드입니다: ' + text; return; }
   $('scanMsg').textContent = '같은 바코드 품목이 ' + found.length + '개입니다. 골라 주세요.';
-  found.forEach(p => { const b = el('button', null, p.n); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => closeScan(() => askQty(p, true)); box.appendChild(b); });
+  found.forEach(p => { const b = el('button', null, p.n); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => { if (edit) { box.textContent = ''; scanAdd(p); } else closeScan(() => askQty(p, true)); }; box.appendChild(b); });
 }
 $('scanBtn').onclick = openScan;
 $('scanClose').onclick = () => closeScan();
+
+// ── 진열변경: 한 칸에 둘 제품을 새로 담아 한꺼번에 등록(등록 전에는 아무것도 바뀌지 않음) ──
+let edit = null;   // {id, list:[SPEC], before:[SPEC]}
+function saveState() { try { localStorage.setItem(SKEY, JSON.stringify(D.S)); } catch (e) {} }
+function openEdit(id) {
+  edit = {id, list: [], before: itemsIn(id).map(p => p.s)};
+  $('eTitle').textContent = locName(id) + ' 진열변경'; $('eq').value = '';
+  $('edit').style.display = 'block'; $('edit').scrollTop = 0; renderEdit();
+}
+function closeEdit(ask) {
+  if (ask && edit && edit.list.length && !confirm('담은 ' + edit.list.length + '개를 버리고 원래대로 둘까요?')) return;
+  edit = null; $('edit').style.display = 'none';
+}
+function editAdd(p) {
+  if (edit.list.includes(p.s)) return '이미 담은 제품입니다: ' + p.n;
+  if (cellById[edit.id].aisle && edit.list.length >= AISLE_CAP) return '통로 임시 자리는 ' + AISLE_CAP + '개까지입니다.';
+  edit.list.push(p.s); renderEdit();
+  return '담음 ' + edit.list.length + '개: ' + p.n;
+}
+function scanAdd(p) {
+  $('scanMsg').textContent = editAdd(p) + ' · 이어서 찍거나, 다 찍었으면 닫기를 누르세요.';
+  if (navigator.vibrate) navigator.vibrate(80);
+  $('reader').style.outline = '5px solid var(--acc)'; setTimeout(() => { $('reader').style.outline = ''; }, 500);
+}
+function editRow(p, note, btn, fn, cls) {
+  const row = el('div', 'item ' + (cls || '')), nm = el('div', 'nm');
+  nm.appendChild(el('b', null, p.n)); nm.appendChild(el('small', null, note)); row.appendChild(nm);
+  const b = el('button', null, btn); b.onclick = fn; row.appendChild(b);
+  return row;
+}
+function renderEdit() {
+  const res = $('eres'), raw = $('eq').value; res.textContent = '';
+  if (norm(raw)) {
+    const hit = findQ(raw);
+    res.appendChild(el('div', 'meta', '찾은 품목 ' + hit.length + '건' + (hit.length > 10 ? ' (위 10건)' : '')));
+    hit.slice(0, 10).forEach(p => {
+      if (edit.list.includes(p.s)) { res.appendChild(editRow(p, '담김', '빼기', () => editDrop(p.s))); return; }
+      res.appendChild(editRow(p, '지금 위치 ' + locName(locOf(p)), '담기', () => { const m = editAdd(p); if (m.indexOf('담음') !== 0) alert(m); else { $('eq').value = ''; renderEdit(); } }));
+    });
+  }
+  $('ecount').textContent = edit.list.length + '개';
+  const list = $('elist'); list.textContent = '';
+  if (!edit.list.length) list.appendChild(el('div', 'meta', '바코드를 찍거나 이름으로 찾아 담아 주세요.'));
+  edit.list.forEach(s => {
+    const p = D.P.find(q => q.s === s), loc = locOf(p);
+    list.appendChild(editRow(p, loc === edit.id ? '이 칸에 그대로' : locName(loc) + ' → ' + locName(edit.id), '빼기', () => editDrop(s)));
+  });
+  const cur = $('ecur'); cur.textContent = '';
+  if (!edit.before.length) cur.appendChild(el('div', 'meta', '없음'));
+  edit.before.forEach(s => {
+    const p = D.P.find(q => q.s === s);
+    if (edit.list.includes(s)) cur.appendChild(editRow(p, '그대로 둠', '빼기', () => editDrop(s)));
+    else cur.appendChild(editRow(p, '등록하면 이 칸에서 빠짐 → 위치 미정', '그대로 담기', () => { const m = editAdd(p); if (m.indexOf('담음') !== 0) alert(m); }, 'out'));
+  });
+  $('eOk').textContent = '등록' + (edit.list.length ? ' (' + edit.list.length + '개)' : '');
+}
+function editDrop(s) { edit.list = edit.list.filter(x => x !== s); renderEdit(); }
+function commitEdit(st, memo) {
+  const id = edit.id, list = st ? [] : edit.list.slice(), before = edit.before.slice();
+  const out = before.filter(s => !list.includes(s));
+  const done = state => {
+    const set = (s, loc) => { const p = D.P.find(q => q.s === s); if (SERVER) p.loc = loc; else if (loc === p.loc) delete moved[s]; else moved[s] = loc; };
+    out.forEach(s => set(s, UNSET)); list.forEach(s => set(s, id));
+    D.S[id] = state;
+    if (!SERVER) { save(); saveState(); }
+    closeEdit(false); search(); focusCell(id, true);
+  };
+  if (!SERVER) { done({st, memo, who: '', at: new Date().toLocaleString('ko-KR')}); return; }
+  $('busy').style.display = 'flex';
+  call('setCell', [pin, id, list, before, st, memo, who]).then(r => {
+    $('busy').style.display = 'none';
+    if (!r || r.err) { alert(r ? r.err : '저장하지 못했습니다.'); return; }   // 담은 목록은 그대로 남김
+    done(r.state);
+  }, e => { $('busy').style.display = 'none'; alert('저장하지 못했습니다. 담은 목록은 그대로 있으니 다시 눌러 주세요.\n' + e.message); });
+}
+const outMsg = keep => { const n = edit.before.filter(s => !keep.includes(s)).length; return n ? '\n지금 있던 ' + n + '개는 「위치 미정」이 됩니다.' : ''; };
+$('eOk').onclick = () => {
+  if (!edit.list.length) { alert('담은 제품이 없습니다. 제품이 없는 칸이면 자리비움이나 진열없음을 눌러 주세요.'); return; }
+  if (confirm(locName(edit.id) + '에 ' + edit.list.length + '개를 등록할까요?' + outMsg(edit.list))) commitEdit('', '');
+};
+$('eEmpty').onclick = () => { if (confirm(locName(edit.id) + '을(를) 자리비움으로 할까요?' + (edit.list.length ? '\n담은 ' + edit.list.length + '개는 등록되지 않습니다.' : '') + outMsg([]))) commitEdit('비움', ''); };
+$('eNone').onclick = () => {
+  const m = prompt(locName(edit.id) + '을(를) 진열없음으로 합니다.' + (edit.list.length ? '\n담은 ' + edit.list.length + '개는 등록되지 않습니다.' : '') + outMsg([]) + '\n이유(안 적어도 됨)', '');
+  if (m !== null) commitEdit('진열없음', m.trim().slice(0, 60));
+};
+$('eCancel').onclick = $('eCancel2').onclick = () => closeEdit(true);
+$('eScan').onclick = openScan;
+$('eq').addEventListener('input', renderEdit);
 
 
 function itemsIn(id) { return D.P.filter(p => locOf(p) === id).sort((a, b) => b.o - a.o); }
@@ -431,8 +578,8 @@ function itemRow(p, withMove) {
     b.onclick = ev => { ev.stopPropagation(); startMove(p); };
     row.appendChild(b);
   } else {
-    row.appendChild(el('span', 'loc' + (!loc ? ' none' : (loc.endsWith('-F') || loc.startsWith('A-')) ? ' flr' : ''), locName(loc)));
-    row.onclick = () => { if (loc) focusCell(loc, false, p); else openStore(p); };
+    row.appendChild(el('span', 'loc' + (!cellById[loc] ? ' none' : (loc.endsWith('-F') || loc.startsWith('A-')) ? ' flr' : ''), locName(loc)));
+    row.onclick = () => { if (cellById[loc]) focusCell(loc, false, p); else openStore(p); };
   }
   return row;
 }
@@ -470,6 +617,9 @@ function renderMap() {
     blk.forEach(e => map.appendChild(e));
   });
   if (!doorTop) { const dr = el('div', 'doorrow'); dr.appendChild(el('div')); dr.appendChild(door); map.appendChild(dr); }
+  const un = D.P.filter(p => locOf(p) === UNSET);
+  $('unsetBox').style.display = un.length ? '' : 'none'; $('unsetCnt').textContent = un.length + '개'; $('unsetList').textContent = '';
+  un.forEach(p => $('unsetList').appendChild(itemRow(p, true)));
   const store = D.P.filter(p => !locOf(p));
   $('storeCnt').textContent = store.length + '개';
   const sl = $('storeList'); sl.textContent = '';
@@ -507,7 +657,11 @@ function cellEl(id, label, cls, items, cntText) {
   cell.id = 'c-' + id;
   cell.appendChild(el('span', 't', label));
   const names = el('span', 'names'); fillNames(names, id, items); cell.appendChild(names);
-  cell.appendChild(el('span', 'cnt', cntText));
+  const st = stOf(id);
+  if (st.st && !items.length) { names.textContent = st.st === '비움' ? '(자리비움)' : '✕ 진열없음' + (st.memo ? ' · ' + st.memo : ''); cell.classList.add('st'); if (st.st === '진열없음') cell.classList.add('no'); }
+  const cn = el('span', 'cnt', cntText);
+  if (st.at) cell.querySelector('.t').appendChild(el('div', 'ok', '✔'));
+  cell.appendChild(cn);
   cell.onclick = () => moving ? finishMove(id) : focusCell(id, true);
   markCell(cell, id, items);
   if (id === selCell) cell.classList.add('sel');
@@ -544,7 +698,7 @@ function bayCard(side, bay) {
     card.appendChild(cellEl(id, (5 - t) + '층',(top >= 100 ? 'hot' : top >= 30 ? 'warm' : top >= 0 ? 'cool' : '') + (c.hid ? ' hid' : ''), items, items.length + '종/' + c.cap + '박스'));
   }
   const fid = side + '-' + bay + '-F', fitems = itemsIn(fid);
-  if (fitems.length || moving) card.appendChild(cellEl(fid, '📦', 'floor', fitems, '앞 바닥'));
+  if (fitems.length || moving || stOf(fid).st) card.appendChild(cellEl(fid, '📦', 'floor', fitems, '앞 바닥'));
   return card;
 }
 
@@ -554,8 +708,11 @@ function focusCell(id, noScroll, prod) {
   sh.textContent = '';
   const h = el('h2');
   h.appendChild(el('span', null, locName(id) + ' · 구간 ' + c.sec + (c.hid ? ' · 앞 박스에 가려지는 칸' : '') + (c.floor ? ' · 진열대 앞 바닥에 박스째' : '') + (c.aisle ? ' · 정리 중 잠깐 내려두는 자리(' + AISLE_CAP + '개까지)' : '')));
+  const mid = el('span', 'mid'), eb = el('button', null, '진열변경'); eb.onclick = () => openEdit(id); mid.appendChild(eb); h.appendChild(mid);
   const x = el('button', null, '닫기'); x.onclick = closeSheet; h.appendChild(x);
   sh.appendChild(h);
+  const st = stOf(id);
+  if (st.at) sh.appendChild(el('div', 'meta', '✔ 진열 등록 ' + st.at + (st.who ? ' · ' + st.who : '') + (st.st ? ' · ' + (st.st === '비움' ? '자리비움' : st.st) + (st.memo ? ' (' + st.memo + ')' : '') : '')));
   const items = itemsIn(id);
   if (!items.length) sh.appendChild(el('div', 'meta', '빈 칸입니다.'));
   items.forEach(p => sh.appendChild(itemRow(p, true)));
@@ -564,7 +721,7 @@ function focusCell(id, noScroll, prod) {
 }
 function openStore(p) {
   const sh = $('sheet'); sh.textContent = '';
-  const h = el('h2'); h.appendChild(el('span', null, '창고 자리 없음 · 매장 진열 확인'));
+  const h = el('h2'); h.appendChild(el('span', null, locOf(p) === UNSET ? '위치 미정 · 새 자리를 아직 등록하지 않음' : '창고 자리 없음 · 매장 진열 확인'));
   const x = el('button', null, '닫기'); x.onclick = closeSheet; h.appendChild(x);
   sh.appendChild(h); sh.appendChild(itemRow(p, true)); sh.style.display = 'block';
 }
@@ -577,6 +734,7 @@ function startMove(p) {
 }
 function finishMove(id) {
   if (cellById[id].aisle && locOf(moving) !== id && itemsIn(id).length >= AISLE_CAP) { alert('통로 임시 자리는 구획마다 ' + AISLE_CAP + '개까지입니다.'); return; }
+  if (stOf(id).st === '진열없음' && !confirm('「진열없음」으로 표시된 칸입니다. 그래도 여기로 옮길까요? (표시는 풀립니다)')) return;
   const p = moving; moving = null; $('moveBar').style.display = 'none';
   if (SERVER) {
     if (id === p.loc) { renderMap(); return; }
@@ -584,11 +742,12 @@ function finishMove(id) {
     call('movePos', [pin, p.s, id, who]).then(r => {
       $('busy').style.display = 'none';
       if (r && r.err) { alert(r.err); renderMap(); return; }
-      p.loc = id; search(); focusCell(id, true, p);
+      p.loc = id; if (stOf(id).st) D.S[id] = Object.assign({}, D.S[id], {st: '', memo: ''}); search(); focusCell(id, true, p);
     }, e => { $('busy').style.display = 'none'; alert('저장하지 못했습니다. 다시 시도해 주세요.\n' + e.message); renderMap(); });
     return;
   }
   if (id === p.loc) delete moved[p.s]; else moved[p.s] = id;
+  if (stOf(id).st) { D.S[id].st = ''; D.S[id].memo = ''; saveState(); }
   save(); search(); focusCell(id, true, p);
 }
 function showGate(msg) {
@@ -611,13 +770,13 @@ $('gateGo').onclick = () => {
 };
 $('reload').onclick = () => loadServer();
 $('moveCancel').onclick = () => { moving = null; $('moveBar').style.display = 'none'; renderMap(); };
-$('reset').onclick = () => { if (confirm('이 기기에서 바꾼 위치를 모두 지우고 추천 배치로 되돌릴까요?')) { moved = {}; save(); selCell = null; selProd = null; search(); } };
+$('reset').onclick = () => { if (confirm('이 기기에서 바꾼 위치를 모두 지우고 추천 배치로 되돌릴까요?')) { moved = {}; localState = {}; D.S = localState; saveState(); save(); selCell = null; selProd = null; search(); } };
 $('flip').onclick = () => { doorTop = !doorTop; save(); renderMap(); };
 
 function search() {
   const q = norm($('q').value), box = $('results'); box.textContent = '';
   if (!q) { hits = null; renderMap(); return; }
-  const hit = D.P.filter(p => matchQ(p, q));
+  const hit = findQ($('q').value);
   hits = new Set(hit);
   if (pickMode) endPick(false);
   box.appendChild(el('div', 'meta', '검색 결과 ' + hit.length + '건 · 아래 약도에 해당 칸만 밝게 표시됩니다'));

@@ -137,6 +137,16 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 .swipe.dragL{background:rgba(47,107,79,.3)}.swipe.dragR{background:rgba(226,85,61,.2)}
 .item.pk{border:2px solid var(--acc)}.item.pkdone{border:2px solid var(--line);opacity:.65}.item.pkdone .nm b{text-decoration:line-through}
 .swhint{font-size:12px;color:var(--sub);margin:0 0 6px}
+#fx{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(60,40,110,.92),rgba(10,8,25,.96));color:#fff;text-align:center;overflow:hidden;padding:20px}
+#fx .fxbox{position:relative;animation:fxin .5s cubic-bezier(.2,1.6,.4,1)}
+#fx .fxt{font-size:15px;letter-spacing:4px;color:#ffd75e;font-weight:800}
+#fx .fxh{font-size:40px;font-weight:900;line-height:1.15;margin:6px 0 10px;background:linear-gradient(90deg,#ff5e5e,#ffb84d,#fff06a,#6dff9c,#5ecbff,#c58bff,#ff5e5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 2s linear infinite;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
+#fx .fxm{font-size:20px;font-weight:800}#fx .fxs{font-size:14px;opacity:.85;margin-top:8px;line-height:1.6}#fx .fxc{font-size:12px;opacity:.6;margin-top:18px}
+#fx .cf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+#fx .star{position:absolute;font-size:22px;animation:twinkle 1.2s ease-in-out infinite}
+@keyframes fxin{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes twinkle{50%{transform:scale(1.5);opacity:.4}}
 .cell.hit .names div,.cell.picked .names div{margin:1px 0}
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
 .gbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
@@ -224,6 +234,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   <div class="qrow" id="qQuick"></div>
 </div></div>
 <div id="pickBar"><span id="pickBarMsg"></span><span><button id="pickBarList">리스트</button> <button id="pickBarEnd">끝내기</button></span></div>
+<div id="fx"></div>
 <div id="busy">잠시만요…</div>
 <div id="sheet"></div>
 <div id="moveBar"><span id="moveMsg"></span><button id="moveCancel">취소</button></div>
@@ -231,7 +242,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261207094829';
+const BUILD = '261207095011';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -449,8 +460,41 @@ function endPick(rerender) { pickMode = false; $('pickBar').style.display = 'non
 $('pickBarList').onclick = openPick;
 $('pickBarEnd').onclick = () => {
   const allDone = pick.length && pick.every(x => x.done);
-  if (confirm(allDone ? '다 챙겼습니다. 리스트를 비우고 끝낼까요?' : '챙기기를 끝낼까요? (취소를 누르면 계속합니다)')) { if (allDone) { pick = []; } endPick(true); savePick(); }
+  if (confirm(allDone ? '다 챙겼습니다. 리스트를 비우고 끝낼까요?' : '챙기기를 끝낼까요? (취소를 누르면 계속합니다)')) {
+    const done = pick.filter(x => x.done).length, total = pick.length, box = pick.filter(x => x.done && x.box).length;
+    if (allDone) { pick = []; } endPick(true); savePick();
+    questFx(done, total, box);
+  }
 };
+// 끝내기 연출(이세계 퀘스트 완료 화면). 화면을 누르거나 4초 뒤 닫힘
+let fxTimer = null;
+function questFx(done, total, box) {
+  const fx = $('fx'), all = total > 0 && done === total; fx.textContent = '';
+  if (all) {
+    const cols = ['#ff5e5e', '#ffb84d', '#fff06a', '#6dff9c', '#5ecbff', '#c58bff', '#fff'];
+    for (let i = 0; i < 46; i++) { const c = el('i', 'cf'); c.style.left = Math.random() * 100 + '%'; c.style.background = cols[i % cols.length]; c.style.animationDuration = (1.6 + Math.random() * 2) + 's'; c.style.animationDelay = Math.random() * 0.8 + 's'; fx.appendChild(c); }
+  }
+  [[8, 14], [86, 20], [14, 76], [82, 70], [50, 8]].forEach((xy, i) => { const st = el('span', 'star', all ? '✦' : '·'); st.style.left = xy[0] + '%'; st.style.top = xy[1] + '%'; st.style.animationDelay = i * 0.2 + 's'; st.style.color = '#ffd75e'; fx.appendChild(st); });
+  const b = el('div', 'fxbox');
+  b.appendChild(el('div', 'fxt', all ? '이세계 떡밥창고' : '이세계 떡밥창고 · 귀환'));
+  b.appendChild(el('div', 'fxh', all ? 'QUEST CLEAR!' : '퀘스트 중단'));
+  b.appendChild(el('div', 'fxm', all ? '⚔ 고생하셨습니다! ⚔' : '고생하셨습니다'));
+  const rank = !total ? '' : all ? (total >= 10 ? 'S' : total >= 5 ? 'A' : 'B') : '';
+  const sm = el('div', 'fxs');
+  sm.appendChild(el('div', null, '챙긴 떡밥 ' + done + ' / ' + total + '종' + (box ? ' (Box ' + box + '종)' : '')));
+  if (all) sm.appendChild(el('div', null, '획득: 떡밥 ' + done + '종 · 등급 ' + rank));
+  else if (total - done > 0) sm.appendChild(el('div', null, '남은 ' + (total - done) + '종은 리스트에 그대로 있습니다'));
+  b.appendChild(sm);
+  b.appendChild(el('div', 'fxc', '화면을 누르면 닫힙니다'));
+  fx.appendChild(b); fx.style.display = 'flex';
+  try {   // 짧은 팡파르(무음 스위치가 켜져 있으면 소리 없음)
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    (all ? [523, 659, 784, 1047, 784, 1047] : [523, 392]).forEach((hz, i) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.13; o.type = 'square'; o.frequency.value = hz; g.gain.value = 0.12; o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + (i === 5 ? 0.45 : 0.12)); });
+  } catch (e) {}
+  if (all && navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 160]);
+  clearTimeout(fxTimer); fxTimer = setTimeout(() => { fx.style.display = 'none'; }, all ? 4500 : 3000);
+  fx.onclick = () => { clearTimeout(fxTimer); fx.style.display = 'none'; };
+}
 
 // ── 바코드 스캔(폰 카메라) ──
 // 인식은 zxing(WASM) 기반 BarcodeDetector, 화면은 고화질 뒷카메라 + 빨간 안내 네모.

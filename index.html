@@ -126,6 +126,17 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 #pickBar button{border-color:#fff;color:#fff}
 .cell.picked,.aisle.picked{background:rgba(47,107,79,.25)}
 .pdone{text-decoration:line-through;opacity:.6}
+#pickProg{display:none;margin-top:6px}
+#pickProg .ptxt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:3px}#pickProg .ptxt span{font-size:12px;color:var(--sub)}
+.pbar{height:18px;border-radius:999px;background:var(--empty);border:1px solid var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:999px;background:var(--acc);transition:width .45s ease}
+#pickProg.full .pbar i{background:linear-gradient(90deg,#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#007aff,#af52de,#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#007aff,#af52de,#ff3b30);background-size:200% 100%;animation:rainbow 1.6s linear infinite}
+#pickProg.full .pbar{box-shadow:0 0 10px rgba(255,204,0,.8);animation:glow 1.2s ease-in-out infinite}
+@keyframes rainbow{to{background-position:-200% 0}}@keyframes glow{50%{box-shadow:0 0 16px rgba(175,82,222,.9)}}
+.swipe{touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative}
+.swipe.dragL{background:rgba(47,107,79,.3)}.swipe.dragR{background:rgba(226,85,61,.2)}
+.item.pk{border:2px solid var(--acc)}.item.pkdone{border:2px solid var(--line);opacity:.65}.item.pkdone .nm b{text-decoration:line-through}
+.swhint{font-size:12px;color:var(--sub);margin:0 0 6px}
 .cell.hit .names div,.cell.picked .names div{margin:1px 0}
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
 .gbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
@@ -143,14 +154,12 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   <h1>이세계 떡밥창고 <small style="font-size:12px;color:var(--sub)"></small><button id="reload" style="display:none">새로고침</button></h1>
   <div class="meta" id="meta"></div>
   <div class="meta" id="prog"></div>
+  <div id="pickProg"><div class="ptxt"><b id="ppTxt"></b><span id="ppSub"></span></div><div class="pbar"><i id="ppFill"></i></div></div>
   <input id="q" type="search" placeholder="떡밥 이름·매입처·SPEC 검색 (예: 토코, 글루텐, 139302)" autocomplete="off">
 </header>
 <main>
   <div id="results"></div>
-  <div class="legend">
-    <span><i style="background:var(--hot)"></i>잘 나감(출고 100↑)</span>
-    <span><i style="background:var(--warm)"></i>보통(30~99)</span>
-    <span><i style="background:var(--cool)"></i>드묾(30 미만)</span>
+  <div class="legend" id="legend">
     <span><i style="background:var(--hid)"></i>빗금=앞 박스에 가려지는 칸</span>
     <span><i style="background:var(--box)"></i>아래=진열대 아래·앞 바닥에 둔 것</span>
   </div>
@@ -222,7 +231,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261207094119';
+const BUILD = '261207094829';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -329,7 +338,12 @@ function savePick() {
   if (pickMode) {
     const done = pick.filter(x => x.done).length, none = pick.filter(x => { const p = prodOf(x); return p && !homeOf(p); }).length;
     $('pickBarMsg').textContent = '챙기는 중 ' + done + '/' + pick.length + (none ? ' · 창고에 없음 ' + none : '');
+    const pct = pick.length ? Math.round(done / pick.length * 100) : 0, full = pick.length > 0 && done === pick.length;
+    $('ppTxt').textContent = full ? '전부 챙겼습니다 🎉' : '챙긴 정도 ' + done + '/' + pick.length + ' (' + pct + '%)';
+    $('ppSub').textContent = none ? '창고에 없음 ' + none + '종 포함' : '';
+    $('ppFill').style.width = pct + '%'; $('pickProg').classList.toggle('full', full);
   }
+  $('pickProg').style.display = pickMode ? 'block' : 'none'; $('legend').style.display = pickMode ? 'none' : '';
 }
 function stockText(p) { return p.qu ? '미확인' : p.q + '개'; }
 function renderPick() {
@@ -431,7 +445,7 @@ $('pickGo').onclick = () => {
   savePick(); renderMap();
   const first = document.querySelector('#map .hit'); if (first) first.scrollIntoView({block: 'center', behavior: 'smooth'});
 };
-function endPick(rerender) { pickMode = false; $('pickBar').style.display = 'none'; if (rerender) { selCell = null; $('sheet').style.display = 'none'; renderMap(); } }
+function endPick(rerender) { pickMode = false; $('pickBar').style.display = 'none'; $('pickProg').style.display = 'none'; $('legend').style.display = ''; if (rerender) { selCell = null; $('sheet').style.display = 'none'; renderMap(); } }
 $('pickBarList').onclick = openPick;
 $('pickBarEnd').onclick = () => {
   const allDone = pick.length && pick.every(x => x.done);
@@ -732,6 +746,21 @@ function tags(p, parent) {
   if (isMoved(p)) parent.appendChild(el('span', 'tag', '위치 변경됨'));
 }
 
+// 줄을 손가락으로 밀기: 왼쪽=onLeft, 오른쪽=onRight (세로로 움직이면 그냥 스크롤)
+function swipeable(row, onLeft, onRight) {
+  let x0 = null, y0 = 0, dx = 0, on = false;
+  const reset = () => { row.style.transition = 'transform .15s'; row.style.transform = ''; row.classList.remove('dragL', 'dragR'); x0 = null; on = false; };
+  row.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false; row.style.transition = ''; });
+  row.addEventListener('pointermove', e => {
+    if (x0 === null) return;
+    dx = e.clientX - x0;
+    if (!on) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - y0) * 1.5) return; on = true; try { row.setPointerCapture(e.pointerId); } catch (er) {} }
+    row.style.transform = 'translateX(' + Math.max(-120, Math.min(120, dx)) + 'px)';
+    row.classList.toggle('dragL', dx < 0); row.classList.toggle('dragR', dx > 0);
+  });
+  row.addEventListener('pointerup', () => { if (x0 === null) return; const go = on && Math.abs(dx) >= 60, d = dx; reset(); if (go) (d < 0 ? onLeft : onRight)(); });
+  row.addEventListener('pointercancel', reset);
+}
 function itemRow(p, withMove, from) {
   const row = el('div', 'item');
   const nm = el('div', 'nm');
@@ -747,8 +776,11 @@ function itemRow(p, withMove, from) {
   if (withMove && px) {
     const b = el('button', null, px.done ? '✔ 챙김 (취소)' : '챙김 ' + qtyText(px));
     if (!px.done) { b.style.background = 'var(--acc)'; b.style.color = '#fff'; }
-    b.onclick = ev => { ev.stopPropagation(); px.done = !px.done; savePick(); if (selCell) focusCell(selCell, true); else renderMap(); };
+    const setDone = v => { px.done = v; savePick(); if (selCell) focusCell(selCell, true); else renderMap(); };
+    b.onclick = ev => { ev.stopPropagation(); setDone(!px.done); };
     row.appendChild(b);
+    row.classList.add('swipe', px.done ? 'pkdone' : 'pk');
+    swipeable(row, () => { if (!px.done) setDone(true); }, () => { if (px.done) setDone(false); });
   } else if (withMove) {
     const b = el('button', null, '위치 이동');
     b.onclick = ev => { ev.stopPropagation(); startMove(p, from); };
@@ -900,7 +932,13 @@ function focusCell(id, noScroll, prod) {
   if (st.at) sh.appendChild(el('div', 'meta', '✔ 진열 등록 ' + st.at + (st.who ? ' · ' + st.who : '') + (st.st ? ' · ' + (st.st === '비움' ? '자리비움' : st.st) + (st.memo ? ' (' + st.memo + ')' : '') : '')));
   const items = itemsIn(id);
   if (!items.length) sh.appendChild(el('div', 'meta', '빈 칸입니다.'));
+  if (pickMode && items.some(p => pickOf(p))) {
+    const rank = p => { const x = pickOf(p); return !x ? 2 : x.done ? 1 : 0; };   // 챙길 것 → 챙긴 것 → 나머지
+    items.sort((a, b) => rank(a) - rank(b));
+    sh.appendChild(el('div', 'swhint', '← 왼쪽으로 밀면 챙김 · 오른쪽으로 밀면 → 챙김 해제'));
+  }
   items.forEach(p => sh.appendChild(itemRow(p, true, id)));
+  sh.scrollTop = 0;
   sh.style.display = 'block';
   if (!noScroll) $('c-' + id).scrollIntoView({block: 'center', behavior: 'smooth'});
 }

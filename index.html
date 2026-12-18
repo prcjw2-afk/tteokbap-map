@@ -11,14 +11,16 @@
 <link rel="manifest" href="manifest.json">
 <title>이세계 떡밥창고</title>
 <style>
-:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#2a2622;--sub:#766e63;--line:#d9d2c4;--hot:#e2553d;--warm:#f0a646;--cool:#8fb7c9;--empty:#ece7dc;--hid:#f4d400;--acc:#2f6b4f;--sea:#1f6fb5;--box:#c69a5d;--boxbg:#f1dfc2;--hit:#fff3a6;--aisle:#d6b98f;--aisleink:#4a3418;--doorbg:#6b4a25;--doorline:#4a3418}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1a17;--card:#27241f;--ink:#efe9dd;--sub:#a79e90;--line:#433e35;--empty:#322e28;--acc:#6fc59a;--sea:#6db4f0;--boxbg:#4a3b25;--hit:#5c5210;--aisle:#6a5335;--aisleink:#f3e3c8;--doorbg:#8a6232;--doorline:#2e2212}}
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#2a2622;--sub:#766e63;--line:#d9d2c4;--hot:#e2553d;--warm:#f0a646;--cool:#8fb7c9;--empty:#ece7dc;--hid:#f4d400;--acc:#2f6b4f;--sea:#1f6fb5;--box:#c69a5d;--boxbg:#f1dfc2;--hit:#fff3a6;--aisle:#d6b98f;--aisleink:#4a3418;--doorbg:#6b4a25;--doorline:#4a3418;--tier:#e4dccb;--tierink:#14110d;--aislenum:#24170a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1a17;--card:#27241f;--ink:#efe9dd;--sub:#a79e90;--line:#433e35;--empty:#322e28;--acc:#6fc59a;--sea:#6db4f0;--boxbg:#4a3b25;--hit:#5c5210;--aisle:#6a5335;--aisleink:#f3e3c8;--doorbg:#8a6232;--doorline:#2e2212;--tier:#454035;--tierink:#fff;--aislenum:#fff6e2}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
 h1{margin:0 0 2px;font-size:18px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#logBtn{flex:none;width:42px;height:42px;border-radius:50%;font-size:24px;line-height:1;padding:0;background:var(--card);border:2px solid var(--box)}
 .meta{font-size:12px;color:var(--sub)}
-#q{width:100%;margin-top:8px;padding:11px 12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
+#q{flex:1;min-width:0;padding:11px 12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
 main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
 #results{margin:8px 0;max-height:30vh;overflow:auto}
 .item{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
@@ -48,6 +50,7 @@ main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
 .bayrow:has(+ .stairs) .aisle{border-radius:6px 6px 0 0}
 .bayrow{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px;margin-bottom:8px;align-items:stretch}
 .aisle{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;text-align:center;color:var(--aisleink);background:var(--aisle);border-radius:6px;font-size:13px;padding:3px 2px;cursor:pointer;min-width:0}
+.aisle>b{font-size:26px;font-weight:900;line-height:1;color:var(--aislenum)}
 .aisle .names{font-size:11px;color:var(--ink);font-weight:700;overflow-wrap:anywhere;line-height:1.25}
 .aisle .cnt{font-size:10px}
 .aisle.dim{opacity:.35}.aisle.hit{background:var(--hit)}
@@ -58,12 +61,10 @@ main{max-width:720px;margin:0 auto;padding:10px 12px 240px}
 .bay h3{margin:0;font-size:15px;font-weight:800;text-align:center;letter-spacing:1px;padding:3px 6px}
 .bay h3.L{background:#fff;color:#111;border-bottom:2px solid #111}.bay h3.R{background:#111;color:#fff;border-bottom:2px solid #111}
 .bay.blocked{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px;text-align:center;padding:8px;background:repeating-linear-gradient(45deg,var(--empty) 0 8px,transparent 8px 16px)}
-.cell{display:flex;gap:5px;align-items:center;min-height:38px;padding:3px 5px;border-top:1px solid var(--line);border-left:6px solid var(--empty);cursor:pointer;font-size:12px}
-.cell.hot{border-left-color:var(--hot)}.cell.warm{border-left-color:var(--warm)}.cell.cool{border-left-color:var(--cool)}
-.cell.hid{background:repeating-linear-gradient(135deg,rgba(244,212,0,.28) 0 6px,transparent 6px 12px)}
-.cell.floor{background:var(--boxbg);border-left-color:var(--box);border-top:2px solid var(--box);font-weight:700}
-.cell .t{flex:none;color:var(--sub);width:22px}.cell.floor .t{width:26px;font-size:11px}
-.cell .names{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cell{display:flex;gap:5px;align-items:center;min-height:40px;padding:0 5px 0 0;border-top:1px solid var(--line);cursor:pointer;font-size:12px}
+.cell.floor{background:var(--aisle);color:var(--aisleink);border-top:2px solid var(--doorline);font-weight:700}
+.cell .t{flex:none;align-self:stretch;width:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--tier);color:var(--tierink);font-weight:900;font-size:15px;line-height:1.1}.cell.floor .t{background:rgba(0,0,0,.2);color:var(--aislenum);font-size:14px}.cell.floor .cnt{color:var(--aisleink)}
+.cell .names{flex:1;min-width:0;padding:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .cell .cnt{flex:none;color:var(--sub);font-size:11px;font-weight:400}
 .cell.dim{opacity:.25}
 .cell.hit{background:var(--hit)}
@@ -80,7 +81,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 #moveBar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--acc);color:#fff;padding:12px;display:none;justify-content:space-between;align-items:center;gap:8px}
 #moveBar button{border-color:#fff;color:#fff}
 #pickBtn{background:var(--box);border-color:var(--doorline);color:#2a1c08;font-weight:700;font-size:13px;padding:8px 6px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#pick,#scan,#edit{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;overflow:auto;padding:12px 12px 90px}
+#pick,#scan,#edit,#log{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;overflow:auto;padding:12px 12px 90px}
 #scan{z-index:16}#edit{z-index:14}
 #sheet h2 .mid{flex:1;text-align:center}#sheet h2 .mid button,#eOk{background:var(--acc);color:#fff;font-weight:700}
 #sheet h2{gap:8px}#sheet h2 button{white-space:nowrap;flex:none}#sheet h2 .mid{flex:none}#sheet h2>span:first-child{flex:1}.cell.st .names{color:var(--sub);font-weight:700}
@@ -91,7 +92,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 .phead{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:10px}
 .prow{display:flex;gap:8px}
 .prow input{flex:1;min-width:0;padding:11px 12px;font-size:16px;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--ink)}
-#scanBtn{flex:none;font-weight:700}
+#scanBtn,#qScan{flex:none;font-weight:700}
 #pres{margin-top:8px}
 .pfoot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
 .pfoot button{flex:1;padding:12px}
@@ -124,6 +125,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 .qrow input{flex:1.2;min-width:0;text-align:center;font-size:24px;font-weight:800;padding:8px}
 #pickBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--doorbg);color:#fff;padding:10px 12px;display:none;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
 #pickBar button{border-color:#fff;color:#fff}
+#pickBar #pickBarDone{background:#fff;color:var(--doorbg);font-weight:800;padding:9px 12px}
 .cell.picked,.aisle.picked{background:rgba(47,107,79,.25)}
 .pdone{text-decoration:line-through;opacity:.6}
 #pickProg{display:none;margin-top:6px}
@@ -142,6 +144,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 #fx .fxt{font-size:15px;letter-spacing:4px;color:#ffd75e;font-weight:800}
 #fx .fxh{font-size:40px;font-weight:900;line-height:1.15;margin:6px 0 10px;background:linear-gradient(90deg,#ff5e5e,#ffb84d,#fff06a,#6dff9c,#5ecbff,#c58bff,#ff5e5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 2s linear infinite;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
 #fx .fxm{font-size:20px;font-weight:800}#fx .fxs{font-size:14px;opacity:.85;margin-top:8px;line-height:1.6}#fx .fxc{font-size:12px;opacity:.6;margin-top:18px}
+#fx .fxsw{width:104px;height:104px;object-fit:contain;display:block;margin:0 auto 8px;border-radius:14px}
 #fx .cf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 #fx .star{position:absolute;font-size:22px;animation:twinkle 1.2s ease-in-out infinite}
 @keyframes fxin{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -156,23 +159,29 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 #gateGo{background:var(--acc);color:#fff;font-weight:700;padding:12px}
 #busy{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.35);color:#fff;font-weight:700;display:none;align-items:center;justify-content:center}
 #reload{font-size:12px;padding:3px 8px;margin-left:6px}
+.calnav{display:flex;justify-content:space-between;align-items:center;font-size:17px}.calnav button{padding:8px 16px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}
+.cal .dow{text-align:center;font-size:12px;color:var(--sub);font-weight:700}
+.cal .day{min-height:84px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px;display:flex;flex-direction:column;align-items:center;font-size:11px;overflow:hidden}
+.cal .day.off{visibility:hidden}.cal .day.today{border:2px solid var(--acc)}.cal .day.has{cursor:pointer}.cal .day.on{background:var(--hit)}
+.cal .day .dn{align-self:flex-start;font-weight:700;color:var(--sub);padding-left:2px;line-height:1.2}.cal .day.sun .dn{color:var(--hot)}
+.cal .day img{width:36px;height:36px;object-fit:contain;border-radius:6px}
+.cal .day .who{font-size:10px;line-height:1.15;text-align:center;font-weight:700;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cal .day .num{font-size:11px;font-weight:800;line-height:1.15}
+#calDay{margin-top:10px}#calMsg{min-height:16px;margin-top:6px}
+.swleg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px;text-align:center}.swleg img{width:30px;height:30px;object-fit:contain;border-radius:5px;display:block;margin:0 auto}
 .note{font-size:12px;color:var(--sub);border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:14px}
 </style>
 </head>
 <body>
 <header>
-  <h1>이세계 떡밥창고 <small style="font-size:12px;color:var(--sub)"></small><button id="reload" style="display:none">새로고침</button></h1>
-  <div class="meta" id="meta"></div>
+  <div class="hrow"><h1>이세계 떡밥창고 <small style="font-size:12px;color:var(--sub)"></small><button id="reload" style="display:none">새로고침</button></h1><button id="logBtn" title="챙김 기록" aria-label="챙김 기록">🧙</button></div>
   <div class="meta" id="prog"></div>
   <div id="pickProg"><div class="ptxt"><b id="ppTxt"></b><span id="ppSub"></span></div><div class="pbar"><i id="ppFill"></i></div></div>
-  <input id="q" type="search" placeholder="떡밥 이름·매입처·SPEC 검색 (예: 토코, 글루텐, 139302)" autocomplete="off">
+  <div class="prow" style="margin-top:8px"><input id="q" type="search" placeholder="떡밥 이름·매입처·SPEC 검색 (예: 토코, 글루텐)" autocomplete="off"><button id="qScan">📷 바코드</button></div>
 </header>
 <main>
   <div id="results"></div>
-  <div class="legend" id="legend">
-    <span><i style="background:var(--hid)"></i>빗금=앞 박스에 가려지는 칸</span>
-    <span><i style="background:var(--box)"></i>아래=진열대 아래·앞 바닥에 둔 것</span>
-  </div>
   <div class="toprow"><button id="flip">전환 : 입구위치</button><div id="doorTop"></div><button id="pickBtn">떡밥 챙기기</button></div>
   <div id="map"></div>
   <div id="unsetBox" style="display:none"><div class="sec" style="margin-top:14px"><b>위치 미정(칸에서 빠졌고 새 자리를 아직 등록하지 않음)</b> <span id="unsetCnt"></span></div><div id="unsetList"></div></div>
@@ -233,7 +242,15 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
   <div class="meta">아래 숫자를 누르면 그 수량으로 바로 담깁니다.</div>
   <div class="qrow" id="qQuick"></div>
 </div></div>
-<div id="pickBar"><span id="pickBarMsg"></span><span><button id="pickBarList">리스트</button> <button id="pickBarEnd">끝내기</button></span></div>
+<div id="pickBar"><span id="pickBarMsg"></span><span><button id="pickBarList">리스트</button> <button id="pickBarDone">챙기기 완료</button></span></div>
+<div id="log">
+  <div class="phead"><b>챙김 기록</b><button id="logClose">닫기</button></div>
+  <div class="calnav"><button id="calPrev">◀</button><b id="calTitle"></b><button id="calNext">▶</button></div>
+  <div class="meta" id="calMsg"></div>
+  <div class="cal" id="cal"></div>
+  <div id="calDay"></div>
+  <div class="note" id="calNote"></div>
+</div>
 <div id="fx"></div>
 <div id="busy">잠시만요…</div>
 <div id="sheet"></div>
@@ -242,7 +259,7 @@ button{font:inherit;border:1px solid var(--acc);background:transparent;color:var
 let D = null;
 const SERVER = D === null;   // 정식판: 구글 시트에서 읽고 저장
 const API = 'https://script.google.com/macros/s/AKfycbyR5UMM8nwRcz7oPa06zO8rSiLLBzyM92kSAlKdzFlMhxj1k_znk732qpTSKH18xaOA/exec';
-const BUILD = '261207095011';
+const BUILD = '261218152805';
 // 폰이 옛 화면을 기억하고 있어도 새 버전이 올라오면 스스로 새로 받아 옵니다(웹 주소로 열었을 때만).
 if (SERVER && /^https?:$/.test(location.protocol) && !(window.google && google.script)) {
   fetch('version.txt?' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => {
@@ -276,9 +293,11 @@ function boot() {
     ['L', 'R'].forEach(side => { const id = side + '-' + bay + '-F'; cellById[id] = {id, side, bay, sec: si + 1, tier: 'F', floor: true}; });
     const id = 'A-' + bay + '-T'; cellById[id] = {id, bay, sec: si + 1, aisle: true};
   }));
-  $('meta').textContent = '떡밥 ' + D.P.filter(p => !p.etc).length + '개 · 재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + '(매장+창고 합계)';
   if (SERVER) { $('note').textContent = '위치를 바꾸면 바로 저장되어 모든 직원 화면에 반영됩니다(다른 사람이 바꾼 내용은 새로고침하면 보입니다). 층은 맨 아래가 1층, 맨 위가 4층(통로 1번은 3층까지)이고, 좌·우는 입구에서 들어가며 본 방향입니다.'; $('reload').style.display = ''; }
+  if (!$('stockAt')) { const d = el('div'); d.id = 'stockAt'; $('note').appendChild(d); }
+  $('stockAt').textContent = '재고 기준 ' + D.stockAt + (SERVER ? '' : ' 파일') + ' (매장+창고 합계)';
   if (!SERVER) D.S = localState; else if (!D.S) D.S = {};
+  if (!SERVER) { try { D.K = JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) { D.K = []; } } else if (!D.K) D.K = [];
   pick = pick.filter(x => prodOf(x));
   savePick();
   search();
@@ -288,7 +307,7 @@ const locsOf = p => (locOf(p) || '').split(',').filter(l => l);   // 한 제품�
 const homeOf = p => locsOf(p).find(l => cellById[l]) || null;
 const confirmed = id => !!stOf(id).at;   // 진열변경으로 실제 확인된 칸
 const isMoved = p => !SERVER && (p.s in moved);
-const locName = id => { if (!id) return '창고 없음'; if (id === UNSET) return '위치 미정'; if (id.includes(',')) return id.split(',').map(locName).join(' · '); const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 아래(바닥)' : '-' + (5 - t) + '층'); };
+const locName = id => { if (!id) return '창고 없음'; if (id === UNSET) return '위치 미정'; if (id.includes(',')) return id.split(',').map(locName).join(' · '); const [s, b, t] = id.split('-'); if (s === 'A') return '통로 ' + b + '번 임시'; return SIDE[s] + b + (t === 'F' ? ' 바닥' : '-' + (5 - t) + '층'); };
 const norm = s => String(s).toLowerCase().replace(/[\s#()\[\]·,._\-\/]+/g, '');
 // 토막이 이름 안에 있는 자리들. 숫자 토막은 다른 숫자의 일부(15의 5)로는 잡지 않음
 function spots(name, tok) {
@@ -327,7 +346,7 @@ let selCell = null, selProd = null, moving = null, hits = null;
 
 // ── 떡밥 챙기기: 챙길 품목·수량 리스트(이 기기에 저장) ──
 const CKEY = 'ddeokbap-pick';
-let pick = [], pickMode = false, qProd = null, qFromScan = false, scanner = null, lastScan = '', lastScanAt = 0;
+let pick = [], pickMode = false, qProd = null, qFromScan = false, scanner = null, lastScan = '', lastScanAt = 0, scanMain = false;
 try { pick = JSON.parse(localStorage.getItem(CKEY) || '[]'); } catch (e) { pick = []; }
 const pickOf = p => pick.find(x => x.s === p.s);
 const prodOf = x => D.P.find(p => p.s === x.s);
@@ -354,7 +373,7 @@ function savePick() {
     $('ppSub').textContent = none ? '창고에 없음 ' + none + '종 포함' : '';
     $('ppFill').style.width = pct + '%'; $('pickProg').classList.toggle('full', full);
   }
-  $('pickProg').style.display = pickMode ? 'block' : 'none'; $('legend').style.display = pickMode ? 'none' : '';
+  $('pickProg').style.display = pickMode ? 'block' : 'none';
 }
 function stockText(p) { return p.qu ? '미확인' : p.q + '개'; }
 function renderPick() {
@@ -456,16 +475,74 @@ $('pickGo').onclick = () => {
   savePick(); renderMap();
   const first = document.querySelector('#map .hit'); if (first) first.scrollIntoView({block: 'center', behavior: 'smooth'});
 };
-function endPick(rerender) { pickMode = false; $('pickBar').style.display = 'none'; $('pickProg').style.display = 'none'; $('legend').style.display = ''; if (rerender) { selCell = null; $('sheet').style.display = 'none'; renderMap(); } }
+function endPick(rerender) { pickMode = false; $('pickBar').style.display = 'none'; $('pickProg').style.display = 'none'; if (rerender) { selCell = null; $('sheet').style.display = 'none'; renderMap(); } }
 $('pickBarList').onclick = openPick;
-$('pickBarEnd').onclick = () => {
-  const allDone = pick.length && pick.every(x => x.done);
-  if (confirm(allDone ? '다 챙겼습니다. 리스트를 비우고 끝낼까요?' : '챙기기를 끝낼까요? (취소를 누르면 계속합니다)')) {
-    const done = pick.filter(x => x.done).length, total = pick.length, box = pick.filter(x => x.done && x.box).length;
-    if (allDone) { pick = []; } endPick(true); savePick();
-    questFx(done, total, box);
+// 챙기기 완료: 한 번 되묻고 → 리스트 전부 챙긴 것으로 기록 → 축하 화면. 하나씩 「챙김」을 누르지 않아도 됩니다.
+$('pickBarDone').onclick = () => {
+  if (!pick.length) { endPick(true); return; }
+  const total = pick.length;
+  if (!confirm('챙기기를 완료할까요?\n\n리스트 ' + total + '종을 모두 챙긴 것으로 기록하고 리스트를 비웁니다.\n(잘못 눌렀으면 취소를 눌러 주세요)')) return;
+  const box = pick.filter(x => x.box).length;
+  const names = pick.map(x => { const p = prodOf(x); return (p ? p.n : x.s) + ' ' + qtyText(x); }).join(' · ');
+  pick = []; endPick(true); savePick();
+  questFx(total, total, box);
+  logPick(total, box, names);
+};
+// ── 챙김 기록(누가 언제 몇 가지를 챙겼는지) ──
+const LKEY = 'ddeokbap-picklog', IMG = SERVER ? '' : '_배포/';
+const swordLv = n => n <= 0 ? 0 : n <= 6 ? n : n <= 8 ? 7 : n <= 10 ? 8 : n <= 14 ? 9 : 10;   // 가짓수 → 칼 단계(4가지=적은 편, 10가지=많은 편)
+const SW_TXT = ['1', '2', '3', '4', '5', '6', '7~8', '9~10', '11~14', '15↑'];
+const p2 = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+function logPick(n, box, names) {
+  if (!SERVER) {
+    const d = new Date(); D.K.push({d: ymd(d), t: p2(d.getHours()) + ':' + p2(d.getMinutes()), who: '이 기기', n, box, items: names});
+    try { localStorage.setItem(LKEY, JSON.stringify(D.K)); } catch (e) {}
+    return;
+  }
+  const fail = m => alert('챙기기는 끝났지만 챙김 기록(달력)에는 남기지 못했습니다.\n' + m);
+  call('pickDone', [pin, who, n, box, names]).then(r => { if (!r || r.err) fail(r ? r.err : '서버 응답 없음'); else D.K = r.K || D.K; }, e => fail(e.message));
+}
+let calY = 0, calM = 0, calSel = '';
+function renderCal() {
+  const by = {}; (D.K || []).forEach(k => { (by[k.d] = by[k.d] || []).push(k); });
+  $('calTitle').textContent = calY + '년 ' + (calM + 1) + '월';
+  const cal = $('cal'); cal.textContent = '';
+  ['일', '월', '화', '수', '목', '금', '토'].forEach(w => cal.appendChild(el('div', 'dow', w)));
+  const first = new Date(calY, calM, 1).getDay(), last = new Date(calY, calM + 1, 0).getDate(), today = ymd(new Date());
+  for (let i = 0; i < first; i++) cal.appendChild(el('div', 'day off'));
+  for (let d = 1; d <= last; d++) {
+    const key = calY + '-' + p2(calM + 1) + '-' + p2(d), list = by[key], c = el('div', 'day' + (key === today ? ' today' : '') + ((first + d - 1) % 7 === 0 ? ' sun' : '') + (key === calSel ? ' on' : ''));
+    c.appendChild(el('div', 'dn', d));
+    if (list) {   // 하루에 여러 번이면 처음 챙긴 기록을 보여 줌(날짜를 누르면 전부)
+      const k = list[0], im = el('img'); im.src = IMG + 'sword' + swordLv(k.n) + '.webp'; im.alt = '칼 ' + swordLv(k.n) + '단계';
+      c.appendChild(im); c.appendChild(el('div', 'who', k.who || '이름 없음')); c.appendChild(el('div', 'num', k.n + '가지' + (list.length > 1 ? ' +' + (list.length - 1) : '')));
+      c.classList.add('has'); c.onclick = () => { calSel = calSel === key ? '' : key; renderCal(); };
+    }
+    cal.appendChild(c);
+  }
+  const day = $('calDay'); day.textContent = '';
+  if (calSel && by[calSel]) {
+    day.appendChild(el('div', 'sec', calSel.slice(5).replace('-', '/') + ' 챙김 기록 ' + by[calSel].length + '건'));
+    by[calSel].forEach(k => { const row = el('div', 'item'), nm = el('div', 'nm'); nm.appendChild(el('b', null, k.t + ' · ' + (k.who || '이름 없음') + ' · ' + k.n + '가지' + (k.box ? ' (Box ' + k.box + ')' : ''))); nm.appendChild(el('small', null, k.items || '')); row.appendChild(nm); day.appendChild(row); });
+  }
+  const note = $('calNote'); note.textContent = '';
+  note.appendChild(el('div', null, '칼은 그날 챙긴 떡밥 가짓수로 정해집니다(아래 숫자=가짓수). 하루에 두 번 이상 챙기면 처음 기록이 보이고, 날짜를 누르면 전부 보입니다.'));
+  const leg = el('div', 'swleg');
+  SW_TXT.forEach((t, i) => { const b = el('div'), im = el('img'); im.src = IMG + 'sword' + (i + 1) + '.webp'; im.alt = ''; b.appendChild(im); b.appendChild(el('div', null, t)); leg.appendChild(b); });
+  note.appendChild(leg);
+}
+$('logBtn').onclick = () => {
+  const d = new Date(); calY = d.getFullYear(); calM = d.getMonth(); calSel = '';
+  $('log').style.display = 'block'; $('log').scrollTop = 0; $('calMsg').textContent = ''; renderCal();
+  if (SERVER) {
+    $('calMsg').textContent = '최신 기록을 불러오는 중…';
+    call('pickLog', [pin]).then(r => { if (r && r.K) { D.K = r.K; $('calMsg').textContent = ''; renderCal(); } else $('calMsg').textContent = '기록을 불러오지 못했습니다: ' + (r && r.err ? r.err : '서버 응답 없음'); },
+      e => { $('calMsg').textContent = '기록을 불러오지 못했습니다: ' + e.message; });
   }
 };
+$('logClose').onclick = () => { $('log').style.display = 'none'; };
+$('calPrev').onclick = () => { if (--calM < 0) { calM = 11; calY--; } calSel = ''; renderCal(); };
+$('calNext').onclick = () => { if (++calM > 11) { calM = 0; calY++; } calSel = ''; renderCal(); };
 // 끝내기 연출(이세계 퀘스트 완료 화면). 화면을 누르거나 4초 뒤 닫힘
 let fxTimer = null;
 function questFx(done, total, box) {
@@ -478,11 +555,11 @@ function questFx(done, total, box) {
   const b = el('div', 'fxbox');
   b.appendChild(el('div', 'fxt', all ? '이세계 떡밥창고' : '이세계 떡밥창고 · 귀환'));
   b.appendChild(el('div', 'fxh', all ? 'QUEST CLEAR!' : '퀘스트 중단'));
+  if (all) { const im = el('img', 'fxsw'); im.src = IMG + 'sword' + swordLv(total) + '.webp'; im.alt = ''; b.appendChild(im); }
   b.appendChild(el('div', 'fxm', all ? '⚔ 고생하셨습니다! ⚔' : '고생하셨습니다'));
-  const rank = !total ? '' : all ? (total >= 10 ? 'S' : total >= 5 ? 'A' : 'B') : '';
   const sm = el('div', 'fxs');
   sm.appendChild(el('div', null, '챙긴 떡밥 ' + done + ' / ' + total + '종' + (box ? ' (Box ' + box + '종)' : '')));
-  if (all) sm.appendChild(el('div', null, '획득: 떡밥 ' + done + '종 · 등급 ' + rank));
+  if (all) sm.appendChild(el('div', null, '획득: 떡밥 ' + done + '종 · 칼 ' + swordLv(total) + '단계'));
   else if (total - done > 0) sm.appendChild(el('div', null, '남은 ' + (total - done) + '종은 리스트에 그대로 있습니다'));
   b.appendChild(sm);
   b.appendChild(el('div', 'fxc', '화면을 누르면 닫힙니다'));
@@ -578,7 +655,7 @@ function closeScan(then) {
   scanOn = false;
   if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
   if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
-  $('scan').style.display = 'none'; $('reader').textContent = '';
+  $('scan').style.display = 'none'; $('reader').textContent = ''; scanMain = false;
   if (edit) renderEdit();
   if (boxMode) renderPick();
   if (then) then();
@@ -596,6 +673,13 @@ function onBarcode(text) {
     return;
   }
   const box = $('scanPick'); box.textContent = '';
+  if (scanMain) {   // 메인 화면 검색: 찍은 떡밥의 위치를 바로 보여 줌
+    if (found.length === 1) { closeScan(() => showProd(found[0])); return; }
+    if (!found.length) { say('떡밥 리스트에 없는 바코드입니다: ' + text, 'bad'); return; }
+    say('같은 바코드 품목이 ' + found.length + '개입니다. 골라 주세요.', 'wait');
+    found.forEach(p => { const b = el('button', null, p.n); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => closeScan(() => showProd(p)); box.appendChild(b); });
+    return;
+  }
   if (boxMode && boxEditing) { say('Box 리스트 수정 중에는 스캔으로 담지 않습니다. 닫고 「수정 끝」을 눌러 주세요.', 'bad'); return; }
   if (boxMode) {   // Box올리기: 수량 창 없이 선택에 넣고 계속 찍음
     const add = p => { if (!boxSel.includes(p.s)) boxSel.push(p.s); box.textContent = ''; say('Box 선택 ' + boxSel.length + '종\n' + p.n, 'ok'); };
@@ -610,7 +694,17 @@ function onBarcode(text) {
   say('같은 바코드 품목이 ' + found.length + '개입니다. 골라 주세요.', 'wait');
   found.forEach(p => { const b = el('button', null, p.n); b.style.display = 'block'; b.style.margin = '6px 0'; b.onclick = () => closeScan(() => askQty(p, true)); box.appendChild(b); });
 }
-$('scanBtn').onclick = openScan;
+$('scanBtn').onclick = () => { scanMain = false; openScan(); };
+$('qScan').onclick = () => { scanMain = true; openScan(); };
+function showProd(p) {   // 바코드로 찾은 떡밥 하나를 검색 결과·약도에 표시
+  if (pickMode) endPick(false);
+  $('sheet').style.display = 'none'; $('q').value = p.n; hits = new Set([p]);
+  const box = $('results'); box.textContent = '';
+  box.appendChild(el('div', 'meta', '바코드로 찾은 떡밥'));
+  box.appendChild(itemRow(p, false));
+  const h = homeOf(p);
+  if (h) focusCell(h, false, p); else { selCell = null; selProd = null; renderMap(); openStore(p); }
+}
 $('scanClose').onclick = () => closeScan();
 
 // ── 진열변경: 한 칸에 둘 제품을 새로 담아 한꺼번에 등록(등록 전에는 아무것도 바뀌지 않음) ──
@@ -773,7 +867,7 @@ $('eNone').onclick = () => {
   if (m !== null) commitEdit('진열없음', m.trim().slice(0, 60));
 };
 $('eCancel').onclick = $('eCancel2').onclick = () => closeEdit(true);
-$('eScan').onclick = openScan;
+$('eScan').onclick = () => { scanMain = false; openScan(); };
 $('eq').addEventListener('input', () => { renderEdit(); autoAll(); });
 
 
@@ -786,7 +880,6 @@ function tags(p, parent) {
   if (p.sea) parent.appendChild(el('span', 'tag sea', '바다·무거움'));
   if (p.etc) parent.appendChild(el('span', 'tag', '떡밥 아님'));
   if (homeOf(p) && !locsOf(p).some(confirmed)) parent.appendChild(el('span', 'tag', '미확인 위치'));
-  if (locsOf(p).some(l => cellById[l] && cellById[l].hid)) parent.appendChild(el('span', 'tag hid', '가려진 칸'));
   if (isMoved(p)) parent.appendChild(el('span', 'tag', '위치 변경됨'));
 }
 
@@ -847,12 +940,10 @@ function renderMap() {
   const okN = D.C.filter(c => confirmed(c.id)).length, un0 = D.P.filter(p => homeOf(p) && !locsOf(p).some(confirmed)).length;
   $('prog').textContent = '진열 등록 ' + okN + '/' + D.C.length + '칸 · 위치 미확인 ' + un0 + '품목';
   const map = $('map'); map.textContent = '';
-  const order = doorTop ? ['R', 'L'] : ['L', 'R'];   // 화면 왼쪽, 오른쪽
+  const order = ['L', 'R'];   // 화면 왼쪽, 오른쪽(입구가 위든 아래든 좌=화면 왼쪽)
   const door = el('div', 'door' + (doorTop ? '' : ' bottom'), doorTop ? '입구\n▼' : '▲\n입구');
   door.style.whiteSpace = 'pre-line';
   $('doorTop').textContent = '';
-  const head = el('div', 'sides');
-  head.appendChild(el('div', null, SIDE[order[0]] + '측 벽')); head.appendChild(el('div', null, '통로')); head.appendChild(el('div', null, SIDE[order[1]] + '측 벽'));
   const blocks = [];
   D.L.forEach((bays, si) => {
     const blk = [];
@@ -868,7 +959,6 @@ function renderMap() {
   });
   if (!doorTop) blocks.reverse();
   if (doorTop) $('doorTop').appendChild(door);
-  map.appendChild(head);
   blocks.forEach((blk, i) => {
     if (i > 0) {
       const st = el('div', 'stairs'); st.appendChild(el('div'));
@@ -955,11 +1045,10 @@ function bayCard(side, bay) {
     const id = side + '-' + bay + '-' + t, c = cellById[id];
     if (!c) continue;
     const items = itemsIn(id);
-    const top = items.length ? items[0].o : -1;
-    card.appendChild(cellEl(id, (5 - t) + '층',(top >= 100 ? 'hot' : top >= 30 ? 'warm' : top >= 0 ? 'cool' : '') + (c.hid ? ' hid' : ''), items, items.length + '종/' + c.cap + '박스'));
+    card.appendChild(cellEl(id, (5 - t) + '층', '', items, items.length + '종/' + c.cap + '박스'));
   }
   const fid = side + '-' + bay + '-F', fitems = itemsIn(fid);
-  card.appendChild(cellEl(fid, '아래', 'floor', fitems, fitems.length ? fitems.length + '종' : '바닥'));
+  card.appendChild(cellEl(fid, '바닥', 'floor', fitems, fitems.length ? fitems.length + '종' : ''));
   return card;
 }
 
@@ -968,7 +1057,7 @@ function focusCell(id, noScroll, prod) {
   const c = cellById[id], sh = $('sheet');
   sh.textContent = '';
   const h = el('h2');
-  h.appendChild(el('span', null, locName(id) + ' · 구간 ' + c.sec + (c.hid ? ' · 앞 박스에 가려지는 칸' : '') + (c.floor ? ' · 진열대 아래·앞 바닥' : '') + (c.aisle ? ' · 정리 중 잠깐 내려두는 자리(' + AISLE_CAP + '개까지)' : '')));
+  h.appendChild(el('span', null, locName(id) + ' · 구간 ' + c.sec + (c.floor ? ' · 진열대 아래·앞 바닥' : '') + (c.aisle ? ' · 정리 중 잠깐 내려두는 자리(' + AISLE_CAP + '개까지)' : '')));
   const mid = el('span', 'mid'), eb = el('button', null, '진열변경'); eb.onclick = () => openEdit(id); mid.appendChild(eb); h.appendChild(mid);
   const x = el('button', null, '닫기'); x.onclick = closeSheet; h.appendChild(x);
   sh.appendChild(h);
